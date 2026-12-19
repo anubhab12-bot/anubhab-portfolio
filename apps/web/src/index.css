@@ -347,3 +347,72 @@
     rgba(3, 5, 10, 0.72) 100%
   );
 }
+
+@keyframes hud-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes hud-spin-reverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes scan-sweep-y {
+  0% {
+    transform: translateY(-10%);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.9;
+  }
+  85% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(1100%);
+    opacity: 0;
+  }
+}
+
+@keyframes rain-fall {
+  0% {
+    transform: translate3d(0, -15vh, 0) rotate(12deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.45;
+  }
+  85% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translate3d(-45px, 110vh, 0) rotate(12deg);
+    opacity: 0;
+  }
+}
+
+.animate-hud-spin {
+  animation: hud-spin 26s linear infinite;
+}
+
+.animate-hud-spin-reverse {
+  animation: hud-spin-reverse 18s linear infinite;
+}
+
+.animate-scan-sweep {
+  animation: scan-sweep-y 4.2s ease-in-out infinite;
+}
+
+.animate-rain-drop {
+  animation: rain-fall linear infinite;
+  will-change: transform, opacity;
+}

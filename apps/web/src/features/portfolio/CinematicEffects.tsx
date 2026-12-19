@@ -4,6 +4,7 @@ import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 
 import { useReducedMotion } from '../../shared/hooks/use-environment';
 
 export type MotionTheme = 'orbital' | 'constellation' | 'warp' | 'nebula';
+export type AtmosphereMode = 'clean' | 'rain' | 'scanline';
 
 interface ClickBurst {
   id: number;
@@ -427,11 +428,13 @@ const MOTION_THEMES: Array<{ id: MotionTheme; label: string }> = [
 export function KineticText({
   text,
   className = '',
+  wordClassName = '',
   baseDelayMs = 0,
   staggerMs = 45,
 }: {
   text: string;
   className?: string;
+  wordClassName?: string;
   baseDelayMs?: number;
   staggerMs?: number;
 }) {
@@ -439,23 +442,109 @@ export function KineticText({
   const words = text.trim().split(/\s+/).filter(Boolean);
 
   if (reducedMotion) {
-    return <span className={className}>{text}</span>;
+    return <span className={`${className} ${wordClassName}`.trim()}>{text}</span>;
   }
 
   return (
-    <span className={className}>
+    <span className={`inline-flex flex-wrap gap-x-[0.26em] ${className}`.trim()}>
       {words.map((word, idx) => (
         <span key={`${word}-${idx}`} className="inline-block overflow-hidden align-bottom">
           <span
-            className="animate-word-rise"
+            className={`animate-word-rise ${wordClassName}`.trim()}
             style={{ animationDelay: `${baseDelayMs + idx * staggerMs}ms` }}
           >
             {word}
-            {idx < words.length - 1 ? '\u00A0' : ''}
           </span>
         </span>
       ))}
     </span>
+  );
+}
+
+const RAIN_DROPS = Array.from({ length: 28 }, (_, i) => ({
+  id: i,
+  left: `${(i * 3.7) % 100}%`,
+  duration: `${1.15 + (i % 5) * 0.25}s`,
+  delay: `${(i * 0.19) % 2.4}s`,
+  height: `${36 + (i % 4) * 18}px`,
+}));
+
+export function AtmosphereOverlay({ mode }: { mode: AtmosphereMode }) {
+  const reducedMotion = useReducedMotion();
+  if (reducedMotion || mode === 'clean') return null;
+
+  if (mode === 'rain') {
+    return (
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-20 overflow-hidden">
+        {RAIN_DROPS.map((d) => (
+          <span
+            key={d.id}
+            className="animate-rain-drop absolute top-0 w-[1px] bg-gradient-to-b from-transparent via-accent/45 to-white/40"
+            style={{
+              left: d.left,
+              height: d.height,
+              animationDuration: d.duration,
+              animationDelay: d.delay,
+            }}
+          />
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-20 overflow-hidden">
+      <div
+        className="absolute inset-0 opacity-20"
+        style={{
+          backgroundImage:
+            'repeating-linear-gradient(0deg, rgba(255,255,255,0.04) 0px, rgba(255,255,255,0.04) 1px, transparent 1px, transparent 4px)',
+        }}
+      />
+      <div className="animate-scan-sweep absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-transparent via-accent/10 to-transparent" />
+    </div>
+  );
+}
+
+export function OpticalScanReticle() {
+  const reducedMotion = useReducedMotion();
+  const [coords, setCoords] = useState({ x: 0, y: 0 });
+
+  useEffect(() => {
+    if (reducedMotion) return;
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      const nx = (e.clientX / window.innerWidth - 0.5) * 2;
+      const ny = (e.clientY / window.innerHeight - 0.5) * 2;
+      setCoords({ x: Number(nx.toFixed(2)), y: Number(ny.toFixed(2)) });
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => window.removeEventListener('pointermove', onMove);
+  }, [reducedMotion]);
+
+  if (reducedMotion) return null;
+
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute right-[8%] top-1/2 z-[5] hidden h-72 w-72 -translate-y-1/2 select-none lg:block"
+      style={{
+        transform: `translate3d(${coords.x * 18}px, calc(-50% + ${coords.y * 18}px), 0)`,
+        transition: 'transform 240ms cubic-bezier(0.22, 1, 0.36, 1)',
+      }}
+    >
+      <div className="animate-hud-spin absolute inset-0 rounded-full border border-dashed border-accent/25" />
+      <div className="animate-hud-spin-reverse absolute inset-5 rounded-full border border-accent/20" />
+      <div className="absolute inset-12 rounded-full border border-white/10" />
+      <div className="absolute left-1/2 top-0 h-3 w-[1px] -translate-x-1/2 bg-accent/60" />
+      <div className="absolute bottom-0 left-1/2 h-3 w-[1px] -translate-x-1/2 bg-accent/60" />
+      <div className="absolute left-0 top-1/2 h-[1px] w-3 -translate-y-1/2 bg-accent/60" />
+      <div className="absolute right-0 top-1/2 h-[1px] w-3 -translate-y-1/2 bg-accent/60" />
+      <div className="absolute -bottom-7 left-1/2 -translate-x-1/2 whitespace-nowrap font-mono text-[10px] tracking-[0.22em] text-accent/70">
+        OPTICAL // {coords.x >= 0 ? `+${coords.x}` : coords.x} ·{' '}
+        {coords.y >= 0 ? `+${coords.y}` : coords.y}
+      </div>
+    </div>
   );
 }
 
@@ -493,16 +582,26 @@ export function TechMarquee({ items }: { items: string[] }) {
   );
 }
 
+const ATMOSPHERE_MODES: Array<{ id: AtmosphereMode; label: string }> = [
+  { id: 'clean', label: 'Clean' },
+  { id: 'rain', label: 'Rain' },
+  { id: 'scanline', label: 'Optical' },
+];
+
 export function ThemeSwitcherPill({
   theme,
   onChange,
   motionTheme,
   onMotionChange,
+  atmosphere,
+  onAtmosphereChange,
 }: {
   theme: AccentTheme;
   onChange: (next: AccentTheme) => void;
   motionTheme: MotionTheme;
   onMotionChange: (next: MotionTheme) => void;
+  atmosphere: AtmosphereMode;
+  onAtmosphereChange: (next: AtmosphereMode) => void;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -512,7 +611,7 @@ export function ThemeSwitcherPill({
         <div
           role="dialog"
           aria-label="Theme and motion studio"
-          className="glass-panel w-60 rounded-2xl p-3.5 shadow-2xl"
+          className="glass-panel w-64 rounded-2xl p-3.5 shadow-2xl"
         >
           <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">
             Accent Theme
@@ -539,7 +638,7 @@ export function ThemeSwitcherPill({
           <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">
             Motion Scene
           </p>
-          <div className="grid grid-cols-2 gap-1.5">
+          <div className="mb-3 grid grid-cols-2 gap-1.5">
             {MOTION_THEMES.map((m) => (
               <button
                 key={m.id}
@@ -552,6 +651,26 @@ export function ThemeSwitcherPill({
                 }`}
               >
                 {m.label}
+              </button>
+            ))}
+          </div>
+
+          <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">
+            Atmosphere FX
+          </p>
+          <div className="grid grid-cols-3 gap-1.5">
+            {ATMOSPHERE_MODES.map((a) => (
+              <button
+                key={a.id}
+                type="button"
+                onClick={() => onAtmosphereChange(a.id)}
+                className={`rounded-lg border px-2 py-1.5 text-center font-mono text-[11px] transition ${
+                  atmosphere === a.id
+                    ? 'border-accent/60 bg-accent-soft text-accent'
+                    : 'border-white/10 bg-canvas/60 text-slate-300 hover:border-white/25 hover:text-white'
+                }`}
+              >
+                {a.label}
               </button>
             ))}
           </div>

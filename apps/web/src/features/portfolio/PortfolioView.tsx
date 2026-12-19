@@ -28,11 +28,14 @@ import { SceneErrorBoundary } from '../../shared/components/ui-primitives';
 import { canUseWebGL, useReducedMotion } from '../../shared/hooks/use-environment';
 import {
   Ambient3DDepthLayer,
+  type AtmosphereMode,
+  AtmosphereOverlay,
   ClickBurstLayer,
   CursorSpotlight,
   KineticText,
   type MotionTheme,
   MovieIntroCurtain,
+  OpticalScanReticle,
   Reveal,
   ScrollProgressBeam,
   SectionRail,
@@ -203,6 +206,7 @@ export function PortfolioView({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeAccent, setActiveAccent] = useState<AccentTheme>(siteSettings.accentTheme || 'cyan');
   const [motionTheme, setMotionTheme] = useState<MotionTheme>('orbital');
+  const [atmosphere, setAtmosphere] = useState<AtmosphereMode>('rain');
   const { progress: scrollProgress, scrollY } = useScrollProgress();
 
   const marqueeItems = useMemo(() => {
@@ -350,6 +354,8 @@ export function PortfolioView({
               )}
             </div>
 
+            <OpticalScanReticle />
+
             <div className="relative z-10 mx-auto w-full max-w-5xl">
               <div className="max-w-3xl">
                 {profile.location && (
@@ -364,7 +370,7 @@ export function PortfolioView({
                   <h1 className="font-display text-5xl font-bold tracking-tight sm:text-7xl">
                     <KineticText
                       text={profile.fullName}
-                      className="cinematic-headline"
+                      wordClassName="cinematic-headline"
                       baseDelayMs={80}
                       staggerMs={70}
                     />
@@ -445,17 +451,29 @@ export function PortfolioView({
               {profile.profilePhoto && (
                 <Reveal direction="scale" delayMs={120}>
                   <TiltCard maxTilt={8} className="rounded-2xl">
-                    <div className="group relative rounded-2xl border border-white/10 bg-surface/60 p-1.5 shadow-2xl">
+                    <div className="group relative overflow-hidden rounded-2xl border border-white/10 bg-surface/60 p-1.5 shadow-2xl">
                       <div
                         aria-hidden="true"
                         className="pointer-events-none absolute -inset-1 -z-10 rounded-2xl bg-accent/20 opacity-40 blur-xl transition duration-500 group-hover:opacity-75"
                       />
-                      <img
-                        src={profile.profilePhoto.url}
-                        alt={profile.profilePhoto.altText || profile.fullName}
-                        loading="lazy"
-                        className="h-48 w-48 rounded-xl object-cover"
-                      />
+                      <div className="relative overflow-hidden rounded-xl">
+                        <img
+                          src={profile.profilePhoto.url}
+                          alt={profile.profilePhoto.altText || profile.fullName}
+                          loading="lazy"
+                          className="h-52 w-52 object-cover transition duration-700 group-hover:scale-105"
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="animate-scan-sweep pointer-events-none absolute inset-x-0 top-0 h-8 bg-gradient-to-b from-transparent via-accent/30 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute bottom-2 left-2 rounded bg-canvas/80 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.2em] text-accent opacity-0 backdrop-blur transition-opacity duration-300 group-hover:opacity-100"
+                        >
+                          SCAN // ACTIVE
+                        </span>
+                      </div>
                     </div>
                   </TiltCard>
                 </Reveal>
@@ -882,6 +900,7 @@ export function PortfolioView({
         disabled={isPreview || !profile}
       />
       <ClickBurstLayer />
+      <AtmosphereOverlay mode={atmosphere} />
       <Ambient3DDepthLayer scrollY={scrollY} />
       <ScrollProgressBeam progress={scrollProgress} />
       <CursorSpotlight />
@@ -896,6 +915,8 @@ export function PortfolioView({
         onChange={setActiveAccent}
         motionTheme={motionTheme}
         onMotionChange={setMotionTheme}
+        atmosphere={atmosphere}
+        onAtmosphereChange={setAtmosphere}
       />
 
       {isPreview && (
