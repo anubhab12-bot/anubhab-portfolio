@@ -4,7 +4,7 @@ import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 
 import { useReducedMotion } from '../../shared/hooks/use-environment';
 
 export type MotionTheme = 'orbital' | 'constellation' | 'warp' | 'nebula';
-export type AtmosphereMode = 'clean' | 'rain' | 'scanline';
+export type VfxMode = 'cinema' | 'anamorphic' | 'clean';
 
 interface ClickBurst {
   id: number;
@@ -461,47 +461,63 @@ export function KineticText({
   );
 }
 
-const RAIN_DROPS = Array.from({ length: 28 }, (_, i) => ({
-  id: i,
-  left: `${(i * 3.7) % 100}%`,
-  duration: `${1.15 + (i % 5) * 0.25}s`,
-  delay: `${(i * 0.19) % 2.4}s`,
-  height: `${36 + (i % 4) * 18}px`,
-}));
+const VFX_BOKEH = [
+  { id: 1, left: '12%', top: '22%', size: '10px', duration: '9s', delay: '0s' },
+  { id: 2, left: '28%', top: '68%', size: '14px', duration: '12s', delay: '-3s' },
+  { id: 3, left: '46%', top: '18%', size: '8px', duration: '10s', delay: '-5s' },
+  { id: 4, left: '64%', top: '74%', size: '16px', duration: '14s', delay: '-2s' },
+  { id: 5, left: '78%', top: '30%', size: '12px', duration: '11s', delay: '-6s' },
+  { id: 6, left: '88%', top: '58%', size: '9px', duration: '13s', delay: '-4s' },
+  { id: 7, left: '18%', top: '82%', size: '11px', duration: '10.5s', delay: '-7s' },
+  { id: 8, left: '54%', top: '44%', size: '7px', duration: '8.5s', delay: '-1.5s' },
+];
 
-export function AtmosphereOverlay({ mode }: { mode: AtmosphereMode }) {
+export function VfxAtmosphereLayer({ mode }: { mode: VfxMode }) {
   const reducedMotion = useReducedMotion();
   if (reducedMotion || mode === 'clean') return null;
 
-  if (mode === 'rain') {
-    return (
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-20 overflow-hidden">
-        {RAIN_DROPS.map((d) => (
-          <span
-            key={d.id}
-            className="animate-rain-drop absolute top-0 w-[1px] bg-gradient-to-b from-transparent via-accent/45 to-white/40"
-            style={{
-              left: d.left,
-              height: d.height,
-              animationDuration: d.duration,
-              animationDelay: d.delay,
-            }}
-          />
-        ))}
-      </div>
-    );
-  }
-
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-20 overflow-hidden">
+      {/* Diagonal volumetric cinema light beam */}
       <div
-        className="absolute inset-0 opacity-20"
+        className="animate-anamorphic absolute -top-32 left-1/4 h-[65vh] w-[42vw] -rotate-12 blur-3xl"
         style={{
-          backgroundImage:
-            'repeating-linear-gradient(0deg, rgba(255,255,255,0.04) 0px, rgba(255,255,255,0.04) 1px, transparent 1px, transparent 4px)',
+          background:
+            'radial-gradient(ellipse at center, rgb(var(--accent-rgb) / 0.14) 0%, transparent 70%)',
         }}
       />
-      <div className="animate-scan-sweep absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-transparent via-accent/10 to-transparent" />
+
+      {/* Drifting out-of-focus bokeh motes */}
+      {VFX_BOKEH.map((b) => (
+        <span
+          key={b.id}
+          className="animate-bokeh absolute rounded-full bg-accent/60 blur-[3px]"
+          style={{
+            left: b.left,
+            top: b.top,
+            width: b.size,
+            height: b.size,
+            animationDuration: b.duration,
+            animationDelay: b.delay,
+            boxShadow: '0 0 18px rgb(var(--accent-rgb) / 0.7)',
+          }}
+        />
+      ))}
+
+      {/* Anamorphic horizontal lens flare + optical scan sweep */}
+      {mode === 'anamorphic' && (
+        <>
+          <div
+            className="animate-anamorphic absolute inset-x-0 top-1/3 h-[2px]"
+            style={{
+              background:
+                'linear-gradient(90deg, transparent 5%, rgb(var(--accent-rgb) / 0.55) 50%, transparent 95%)',
+              boxShadow: '0 0 24px 2px rgb(var(--accent-rgb) / 0.4)',
+            }}
+          />
+          <div className="animate-scan-sweep absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-transparent via-accent/10 to-transparent" />
+        </>
+      )}
     </div>
   );
 }
@@ -582,10 +598,10 @@ export function TechMarquee({ items }: { items: string[] }) {
   );
 }
 
-const ATMOSPHERE_MODES: Array<{ id: AtmosphereMode; label: string }> = [
+const VFX_MODES: Array<{ id: VfxMode; label: string }> = [
+  { id: 'cinema', label: 'Cinema' },
+  { id: 'anamorphic', label: 'Anamorphic' },
   { id: 'clean', label: 'Clean' },
-  { id: 'rain', label: 'Rain' },
-  { id: 'scanline', label: 'Optical' },
 ];
 
 export function ThemeSwitcherPill({
@@ -593,15 +609,15 @@ export function ThemeSwitcherPill({
   onChange,
   motionTheme,
   onMotionChange,
-  atmosphere,
-  onAtmosphereChange,
+  vfxMode,
+  onVfxChange,
 }: {
   theme: AccentTheme;
   onChange: (next: AccentTheme) => void;
   motionTheme: MotionTheme;
   onMotionChange: (next: MotionTheme) => void;
-  atmosphere: AtmosphereMode;
-  onAtmosphereChange: (next: AtmosphereMode) => void;
+  vfxMode: VfxMode;
+  onVfxChange: (next: VfxMode) => void;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -656,21 +672,21 @@ export function ThemeSwitcherPill({
           </div>
 
           <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">
-            Atmosphere FX
+            VFX Layer
           </p>
           <div className="grid grid-cols-3 gap-1.5">
-            {ATMOSPHERE_MODES.map((a) => (
+            {VFX_MODES.map((v) => (
               <button
-                key={a.id}
+                key={v.id}
                 type="button"
-                onClick={() => onAtmosphereChange(a.id)}
+                onClick={() => onVfxChange(v.id)}
                 className={`rounded-lg border px-2 py-1.5 text-center font-mono text-[11px] transition ${
-                  atmosphere === a.id
+                  vfxMode === v.id
                     ? 'border-accent/60 bg-accent-soft text-accent'
                     : 'border-white/10 bg-canvas/60 text-slate-300 hover:border-white/25 hover:text-white'
                 }`}
               >
-                {a.label}
+                {v.label}
               </button>
             ))}
           </div>

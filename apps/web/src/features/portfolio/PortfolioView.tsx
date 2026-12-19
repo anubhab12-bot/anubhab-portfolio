@@ -28,8 +28,6 @@ import { SceneErrorBoundary } from '../../shared/components/ui-primitives';
 import { canUseWebGL, useReducedMotion } from '../../shared/hooks/use-environment';
 import {
   Ambient3DDepthLayer,
-  type AtmosphereMode,
-  AtmosphereOverlay,
   ClickBurstLayer,
   CursorSpotlight,
   KineticText,
@@ -43,6 +41,8 @@ import {
   ThemeSwitcherPill,
   TiltCard,
   useScrollProgress,
+  VfxAtmosphereLayer,
+  type VfxMode,
 } from './CinematicEffects';
 
 const ThreeUiHeroScene = lazy(() => import('./ThreeUiHeroScene'));
@@ -206,7 +206,7 @@ export function PortfolioView({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeAccent, setActiveAccent] = useState<AccentTheme>(siteSettings.accentTheme || 'cyan');
   const [motionTheme, setMotionTheme] = useState<MotionTheme>('orbital');
-  const [atmosphere, setAtmosphere] = useState<AtmosphereMode>('rain');
+  const [vfxMode, setVfxMode] = useState<VfxMode>('cinema');
   const { progress: scrollProgress, scrollY } = useScrollProgress();
 
   const marqueeItems = useMemo(() => {
@@ -900,7 +900,7 @@ export function PortfolioView({
         disabled={isPreview || !profile}
       />
       <ClickBurstLayer />
-      <AtmosphereOverlay mode={atmosphere} />
+      <VfxAtmosphereLayer mode={vfxMode} />
       <Ambient3DDepthLayer scrollY={scrollY} />
       <ScrollProgressBeam progress={scrollProgress} />
       <CursorSpotlight />
@@ -915,8 +915,8 @@ export function PortfolioView({
         onChange={setActiveAccent}
         motionTheme={motionTheme}
         onMotionChange={setMotionTheme}
-        atmosphere={atmosphere}
-        onAtmosphereChange={setAtmosphere}
+        vfxMode={vfxMode}
+        onVfxChange={setVfxMode}
       />
 
       {isPreview && (
