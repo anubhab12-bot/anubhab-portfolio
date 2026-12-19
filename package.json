@@ -20,7 +20,8 @@
     "format": "prettier --write \"**/*.{ts,tsx,js,mjs,json,md,css,yml,yaml}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,json,md,css,yml,yaml}\"",
     "seed:owner": "pnpm --filter @portfolio/api seed:owner",
-    "seed:drafts": "pnpm --filter @portfolio/api seed:drafts"
+    "seed:drafts": "pnpm --filter @portfolio/api seed:drafts",
+    "reset:owner-password": "pnpm --filter @portfolio/api reset:owner-password"
   },
   "devDependencies": {
     "prettier": "^3.5.3",

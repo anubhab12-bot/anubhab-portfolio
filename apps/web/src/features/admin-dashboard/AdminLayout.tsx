@@ -12,10 +12,13 @@ import {
   LayoutDashboard,
   LogOut,
   Mail,
+  Menu,
   Settings,
   Shield,
   User,
+  X,
 } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { apiRequest } from '../../shared/api/http-client';
 import { StatusBadge } from '../../shared/components/ui-primitives';
@@ -40,6 +43,11 @@ const NAV_ITEMS = [
 export function AdminLayout() {
   const { owner, loading, logout } = useAdminAuth();
   const navigate = useNavigate();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  useEffect(() => {
+    document.title = 'Admin CMS — Anubhab Nandi';
+  }, []);
 
   if (loading) {
     return (
@@ -60,7 +68,33 @@ export function AdminLayout() {
 
   return (
     <div className="flex min-h-screen bg-canvas text-slate-100">
-      <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col border-r border-white/8 bg-surface/90">
+      {/* Mobile top bar */}
+      <div className="glass-panel fixed inset-x-0 top-0 z-40 flex items-center justify-between border-b border-white/8 px-4 py-3 lg:hidden">
+        <span className="font-display text-sm font-bold text-white">
+          Portfolio<span className="text-accent">CMS</span>
+        </span>
+        <button
+          type="button"
+          onClick={() => setSidebarOpen((prev) => !prev)}
+          aria-label="Toggle admin menu"
+          className="rounded-lg border border-white/10 p-1.5 text-slate-200 hover:bg-white/5"
+        >
+          {sidebarOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+        </button>
+      </div>
+
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 flex h-screen w-64 shrink-0 flex-col border-r border-white/8 bg-surface transition-transform lg:sticky lg:top-0 lg:translate-x-0 ${
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
         <div className="border-b border-white/8 px-5 py-5">
           <div className="font-display text-base font-bold text-white">
             Portfolio<span className="text-accent">CMS</span>
@@ -76,6 +110,7 @@ export function AdminLayout() {
                 key={item.to}
                 to={item.to}
                 end={item.end}
+                onClick={() => setSidebarOpen(false)}
                 className={({ isActive }) =>
                   `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${
                     isActive
@@ -91,7 +126,7 @@ export function AdminLayout() {
           })}
         </nav>
 
-        <div className="border-t border-white/8 p-3 space-y-2">
+        <div className="space-y-2 border-t border-white/8 p-3">
           <Link
             to="/admin/preview"
             target="_blank"
@@ -111,8 +146,8 @@ export function AdminLayout() {
         </div>
       </aside>
 
-      <main className="min-w-0 flex-1 overflow-y-auto px-8 py-8">
-        <div className="mx-auto max-w-5xl">
+      <main className="min-w-0 flex-1 overflow-y-auto px-4 pb-10 pt-20 sm:px-8 lg:pt-8">
+        <div className="mx-auto max-w-6xl">
           <Outlet />
         </div>
       </main>

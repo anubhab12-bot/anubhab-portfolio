@@ -1,8 +1,9 @@
 import type { PublicPortfolioPayloadDto, PublicProjectDto } from '@portfolio/shared-types';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, ExternalLink, Github } from 'lucide-react';
+import { ArrowLeft, Calendar, CheckCircle2, ExternalLink, Github, User } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { apiRequest } from '../../shared/api/http-client';
+import { SafeMarkdown } from '../../shared/components/SafeMarkdown';
 import { PortfolioView } from './PortfolioView';
 
 export function PublicPortfolioPage() {
@@ -90,92 +91,154 @@ export function ProjectDetailPage() {
   const project = data.data;
 
   return (
-    <div className="min-h-screen bg-canvas px-6 py-16 text-slate-100">
-      <div className="mx-auto max-w-4xl">
-        <Link
-          to="/"
-          className="inline-flex items-center gap-2 text-xs text-slate-400 hover:text-white"
-        >
-          <ArrowLeft className="h-4 w-4" /> Back to portfolio
-        </Link>
+    <div className="min-h-screen bg-canvas text-slate-100">
+      <div className="hero-static-grid border-b border-white/5 px-6 py-16">
+        <div className="mx-auto max-w-5xl">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-2 text-xs font-medium text-slate-400 transition hover:text-white"
+          >
+            <ArrowLeft className="h-4 w-4" /> Back to portfolio
+          </Link>
 
-        <h1 className="mt-6 font-display text-4xl font-bold text-white sm:text-5xl">
-          {project.title}
-        </h1>
-        {project.role && <p className="mt-2 text-sm text-accent">{project.role}</p>}
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            {project.featured && (
+              <span className="rounded-full border border-accent/30 bg-accent-soft px-3 py-0.5 font-mono text-[10px] uppercase tracking-wider text-accent">
+                Featured Case Study
+              </span>
+            )}
+            {project.role && (
+              <span className="inline-flex items-center gap-1.5 text-xs text-slate-300">
+                <User className="h-3.5 w-3.5 text-accent" />
+                {project.role}
+              </span>
+            )}
+            {(project.startDate || project.endDate) && (
+              <span className="inline-flex items-center gap-1.5 font-mono text-xs text-slate-400">
+                <Calendar className="h-3.5 w-3.5 text-accent" />
+                {project.startDate ?? ''} {project.endDate ? `— ${project.endDate}` : ''}
+              </span>
+            )}
+          </div>
 
-        <div className="mt-6 flex flex-wrap gap-4 text-sm">
-          {project.liveUrl && (
-            <a
-              href={project.liveUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 font-semibold text-slate-950"
-            >
-              Visit Live Site <ExternalLink className="h-4 w-4" />
-            </a>
+          <h1 className="mt-4 font-display text-4xl font-bold tracking-tight text-white sm:text-5xl">
+            {project.title}
+          </h1>
+
+          {project.shortDescription && (
+            <div className="mt-5 max-w-3xl">
+              <SafeMarkdown content={project.shortDescription} />
+            </div>
           )}
-          {project.sourceCodeUrl && (
-            <a
-              href={project.sourceCodeUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 px-4 py-2 text-slate-200 hover:bg-white/5"
-            >
-              <Github className="h-4 w-4" /> Source Code
-            </a>
-          )}
+
+          <div className="mt-7 flex flex-wrap gap-3 text-sm">
+            {project.liveUrl && (
+              <a
+                href={project.liveUrl}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-2.5 font-semibold text-slate-950 transition hover:opacity-90"
+              >
+                Visit Live Site <ExternalLink className="h-4 w-4" />
+              </a>
+            )}
+            {project.sourceCodeUrl && (
+              <a
+                href={project.sourceCodeUrl}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-surface/60 px-5 py-2.5 font-medium text-slate-100 backdrop-blur transition hover:bg-white/10"
+              >
+                <Github className="h-4 w-4" /> Source Code
+              </a>
+            )}
+          </div>
         </div>
+      </div>
 
+      <div className="mx-auto max-w-5xl px-6 py-14">
         {project.coverImage && (
           <img
             src={project.coverImage.url}
             alt={project.coverImage.altText || project.title}
-            className="mt-10 w-full rounded-2xl border border-white/10 object-cover"
+            className="mb-12 w-full rounded-2xl border border-white/10 object-cover shadow-2xl"
           />
         )}
 
-        <p className="mt-8 whitespace-pre-line text-base leading-relaxed text-slate-300">
-          {project.fullDescription || project.shortDescription}
-        </p>
-
-        {project.highlights.length > 0 && (
-          <div className="mt-10">
-            <h2 className="font-display text-xl font-semibold text-white">Highlights</h2>
-            <ul className="mt-4 list-disc space-y-2 pl-5 text-sm text-slate-300">
-              {project.highlights.map((h, idx) => (
-                <li key={idx}>{h}</li>
-              ))}
-            </ul>
-          </div>
-        )}
-
         {project.metrics.length > 0 && (
-          <div className="mt-10 grid gap-4 sm:grid-cols-3">
+          <div className="mb-12 grid gap-4 sm:grid-cols-3">
             {project.metrics.map((m) => (
-              <div key={m.label} className="rounded-xl border border-white/10 bg-surface p-5">
-                <p className="font-display text-2xl font-bold text-accent">{m.value}</p>
+              <div
+                key={m.label}
+                className="rounded-2xl border border-white/10 bg-surface p-5 text-center"
+              >
+                <p className="font-display text-3xl font-bold text-accent">{m.value}</p>
                 <p className="mt-1 text-xs text-slate-400">{m.label}</p>
               </div>
             ))}
           </div>
         )}
 
-        {project.technologies.length > 0 && (
-          <div className="mt-10">
-            <h2 className="font-display text-xl font-semibold text-white">Technologies</h2>
-            <div className="mt-4 flex flex-wrap gap-2">
-              {project.technologies.map((tech) => (
-                <span
-                  key={tech}
-                  className="rounded-lg border border-white/10 bg-surface px-3 py-1 font-mono text-xs text-slate-200"
-                >
-                  {tech}
-                </span>
-              ))}
-            </div>
+        <div className="grid gap-10 lg:grid-cols-[1fr_280px]">
+          <div className="space-y-10">
+            {project.fullDescription && (
+              <article className="rounded-2xl border border-white/8 bg-surface/60 p-6 sm:p-8">
+                <SafeMarkdown content={project.fullDescription} />
+              </article>
+            )}
+
+            {project.highlights.length > 0 && (
+              <section className="rounded-2xl border border-white/8 bg-surface/60 p-6 sm:p-8">
+                <h2 className="font-display text-xl font-semibold text-white">Key Highlights</h2>
+                <ul className="mt-4 space-y-2.5">
+                  {project.highlights.map((h, idx) => (
+                    <li key={idx} className="flex items-start gap-2.5 text-sm text-slate-300">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+                      <span>{h}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {project.gallery.length > 0 && (
+              <section>
+                <h2 className="mb-4 font-display text-xl font-semibold text-white">Gallery</h2>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {project.gallery.map((img) => (
+                    <img
+                      key={img.id}
+                      src={img.url}
+                      alt={img.altText || project.title}
+                      loading="lazy"
+                      className="w-full rounded-xl border border-white/10 object-cover"
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
           </div>
-        )}
+
+          <aside className="space-y-6 lg:sticky lg:top-8 lg:h-fit">
+            {project.technologies.length > 0 && (
+              <div className="rounded-2xl border border-white/8 bg-surface p-5">
+                <h2 className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400">
+                  Tech Stack
+                </h2>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {project.technologies.map((tech) => (
+                    <span
+                      key={tech}
+                      className="rounded-lg border border-white/10 bg-canvas px-2.5 py-1 font-mono text-xs text-slate-200"
+                    >
+                      {tech}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </aside>
+        </div>
       </div>
     </div>
   );

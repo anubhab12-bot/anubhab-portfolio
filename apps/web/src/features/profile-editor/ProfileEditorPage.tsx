@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Eye, EyeOff, Plus, Save, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { apiRequest } from '../../shared/api/http-client';
+import { RichTextEditor } from '../../shared/components/RichTextEditor';
+import { ChipListInput } from '../../shared/components/StructuredInputs';
 import { ConfirmDialog, StatusBadge } from '../../shared/components/ui-primitives';
 import { useUnsavedChangesWarning } from '../../shared/hooks/use-environment';
 
@@ -233,17 +235,14 @@ export function ProfileEditorPage() {
           />
         </div>
 
-        <div>
-          <label className="mb-1 block text-xs font-medium text-slate-300">
-            Professional Summary (About)
-          </label>
-          <textarea
-            rows={5}
-            value={form.professionalSummary}
-            onChange={(e) => patch('professionalSummary', e.target.value)}
-            className="w-full rounded-lg border border-white/10 bg-canvas px-3 py-2 text-sm text-white"
-          />
-        </div>
+        <RichTextEditor
+          label="Professional Summary (About)"
+          value={form.professionalSummary}
+          onChange={(val) => patch('professionalSummary', val)}
+          maxLength={4000}
+          placeholder="Introduce your background, backend/architecture strengths, and engineering focus..."
+          helperText="Supports rich formatting (**bold**, bullet lists, headings, links) with live preview."
+        />
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
@@ -345,6 +344,88 @@ export function ProfileEditorPage() {
                 </option>
               ))}
             </select>
+          </div>
+        </div>
+
+        <div className="border-t border-white/8 pt-5">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-white">Engineering Interests</h2>
+            <button
+              type="button"
+              onClick={() =>
+                patch('engineeringInterests', [
+                  ...form.engineeringInterests,
+                  { title: '', description: '', tags: [], isPublic: true },
+                ])
+              }
+              className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-2.5 py-1 text-xs text-slate-200 hover:bg-white/5"
+            >
+              <Plus className="h-3.5 w-3.5" /> Add Interest
+            </button>
+          </div>
+          <div className="space-y-4">
+            {form.engineeringInterests.map((item, idx) => (
+              <div
+                key={idx}
+                className="space-y-3 rounded-xl border border-white/8 bg-[#07090d] p-4"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    value={item.title}
+                    onChange={(e) => {
+                      const next = [...form.engineeringInterests];
+                      next[idx] = { ...item, title: e.target.value };
+                      patch('engineeringInterests', next);
+                    }}
+                    placeholder="Interest title (e.g. System Design & Architecture)"
+                    className="min-w-[200px] flex-1 rounded-lg border border-white/10 bg-surface px-3 py-1.5 text-sm text-white"
+                  />
+                  <VisibilityToggle
+                    label={`interest-${idx}`}
+                    isPublic={item.isPublic}
+                    onToggle={() => {
+                      const next = [...form.engineeringInterests];
+                      next[idx] = { ...item, isPublic: !item.isPublic };
+                      patch('engineeringInterests', next);
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      patch(
+                        'engineeringInterests',
+                        form.engineeringInterests.filter((_, i) => i !== idx),
+                      )
+                    }
+                    className="rounded-lg p-1.5 text-red-300 hover:bg-red-500/10"
+                    aria-label="Remove engineering interest"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                <textarea
+                  rows={2}
+                  value={item.description}
+                  onChange={(e) => {
+                    const next = [...form.engineeringInterests];
+                    next[idx] = { ...item, description: e.target.value };
+                    patch('engineeringInterests', next);
+                  }}
+                  placeholder="Short description..."
+                  className="w-full rounded-lg border border-white/10 bg-surface px-3 py-2 text-xs text-white"
+                />
+                <ChipListInput
+                  label="Tags"
+                  values={item.tags}
+                  onChange={(nextTags) => {
+                    const next = [...form.engineeringInterests];
+                    next[idx] = { ...item, tags: nextTags };
+                    patch('engineeringInterests', next);
+                  }}
+                  placeholder="Add tag and press Enter..."
+                />
+              </div>
+            ))}
           </div>
         </div>
 

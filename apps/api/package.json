@@ -12,7 +12,8 @@
     "test": "jest --config jest.config.cjs",
     "test:e2e": "jest --config jest-e2e.config.cjs --runInBand",
     "seed:owner": "ts-node src/scripts/seed-owner.ts",
-    "seed:drafts": "ts-node src/scripts/seed-drafts.ts"
+    "seed:drafts": "ts-node src/scripts/seed-drafts.ts",
+    "reset:owner-password": "ts-node src/scripts/reset-owner-password.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.12",

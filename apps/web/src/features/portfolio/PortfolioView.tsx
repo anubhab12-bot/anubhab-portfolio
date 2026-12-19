@@ -13,14 +13,17 @@ import {
   Linkedin,
   Mail,
   MapPin,
+  Menu,
   Phone,
   Send,
+  X,
 } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 import { z } from 'zod';
 import { ApiClientError, apiRequest } from '../../shared/api/http-client';
+import { SafeMarkdown } from '../../shared/components/SafeMarkdown';
 import { SceneErrorBoundary } from '../../shared/components/ui-primitives';
 import { canUseWebGL, useReducedMotion } from '../../shared/hooks/use-environment';
 
@@ -177,6 +180,7 @@ export function PortfolioView({
   const { profile, siteSettings, experiences, skills, projects, education, certifications } = data;
   const reducedMotion = useReducedMotion();
   const [webglReady, setWebglReady] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     setWebglReady(!reducedMotion && canUseWebGL());
@@ -332,9 +336,9 @@ export function PortfolioView({
                   {num} / About
                 </p>
                 <h2 className="mt-3 font-display text-3xl font-bold text-white">Background</h2>
-                <p className="mt-6 whitespace-pre-line text-base leading-relaxed text-slate-300">
-                  {profile.professionalSummary}
-                </p>
+                <div className="mt-6">
+                  <SafeMarkdown content={profile.professionalSummary} />
+                </div>
               </div>
               {profile.profilePhoto && (
                 <img
@@ -426,7 +430,9 @@ export function PortfolioView({
                       )}
                     </div>
                     {exp.summary && (
-                      <p className="mt-4 text-sm leading-relaxed text-slate-300">{exp.summary}</p>
+                      <div className="mt-4">
+                        <SafeMarkdown content={exp.summary} compact />
+                      </div>
                     )}
                     {exp.responsibilities.length > 0 && (
                       <ul className="mt-4 list-disc space-y-1.5 pl-5 text-sm text-slate-300">
@@ -495,9 +501,9 @@ export function PortfolioView({
                         )}
                       </div>
                       {project.shortDescription && (
-                        <p className="mt-3 flex-1 text-sm leading-relaxed text-slate-300">
-                          {project.shortDescription}
-                        </p>
+                        <div className="mt-3 flex-1">
+                          <SafeMarkdown content={project.shortDescription} compact />
+                        </div>
                       )}
                       {project.technologies.length > 0 && (
                         <div className="mt-4 flex flex-wrap gap-1.5">
@@ -775,7 +781,42 @@ export function PortfolioView({
               </a>
             )}
           </div>
+          {navLinks.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-label="Toggle navigation menu"
+              className="rounded-lg border border-white/10 p-2 text-slate-200 hover:bg-white/5 md:hidden"
+            >
+              {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            </button>
+          )}
         </nav>
+        {mobileMenuOpen && (
+          <div className="border-t border-white/8 bg-surface/95 px-6 py-4 backdrop-blur md:hidden">
+            <div className="flex flex-col gap-3">
+              {navLinks.map((s) => (
+                <a
+                  key={`mobile-${s.key}`}
+                  href={`#${s.key}`}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="text-sm font-medium text-slate-200 hover:text-accent"
+                >
+                  {s.label}
+                </a>
+              ))}
+              {profile?.hasResume && profile.resumeUrl && (
+                <a
+                  href={profile.resumeUrl}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="mt-1 inline-flex w-fit items-center gap-1.5 rounded-lg border border-accent/40 bg-accent-soft px-3 py-1.5 font-mono text-xs text-accent"
+                >
+                  <Download className="h-3.5 w-3.5" /> Download CV
+                </a>
+              )}
+            </div>
+          </div>
+        )}
       </header>
 
       <main>
