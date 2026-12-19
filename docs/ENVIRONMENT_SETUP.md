@@ -19,18 +19,21 @@ Fill in `.env` (never commit `.env`):
 
 ### Backend API (`Render Free` or `Railway Free`)
 
-| Variable               | Value                                                                                                                                | Secret? |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------- |
-| `NODE_ENV`             | `production`                                                                                                                         | No      |
-| `PORT`                 | `3000` (or provider-assigned `$PORT`)                                                                                                | No      |
-| `MONGODB_URI`          | MongoDB Atlas M0 least-privilege connection string                                                                                   | **Yes** |
-| `SESSION_SECRET`       | Fresh random 64-hex string (do not reuse local secret)                                                                               | **Yes** |
-| `CORS_ALLOWED_ORIGINS` | `https://<project-name>.pages.dev`                                                                                                   | No      |
-| `PUBLIC_SITE_URL`      | `https://<project-name>.pages.dev`                                                                                                   | No      |
-| `COOKIE_SECURE`        | `true`                                                                                                                               | No      |
-| `COOKIE_SAME_SITE`     | `lax` (when using Cloudflare Pages Functions same-origin proxy)                                                                      | No      |
-| `STORAGE_PROVIDER`     | `local` _(do not rely on ephemeral disk for persistent uploads; use repo static assets/verified URLs or Cloudinary once configured)_ | No      |
-| `SWAGGER_ENABLED`      | `false` (auto-disabled when `NODE_ENV=production`)                                                                                   | No      |
+| Variable                | Value                                                           | Secret? |
+| ----------------------- | --------------------------------------------------------------- | ------- |
+| `NODE_ENV`              | `production`                                                    | No      |
+| `PORT`                  | `3000` (or provider-assigned `$PORT`)                           | No      |
+| `MONGODB_URI`           | MongoDB Atlas M0 least-privilege connection string              | **Yes** |
+| `SESSION_SECRET`        | Fresh random 64-hex string (do not reuse local secret)          | **Yes** |
+| `CORS_ALLOWED_ORIGINS`  | `https://<project-name>.pages.dev`                              | No      |
+| `PUBLIC_SITE_URL`       | `https://<project-name>.pages.dev`                              | No      |
+| `COOKIE_SECURE`         | `true`                                                          | No      |
+| `COOKIE_SAME_SITE`      | `lax` (when using Cloudflare Pages Functions same-origin proxy) | No      |
+| `STORAGE_PROVIDER`      | `cloudinary` (persistent free media) or `local`                 | No      |
+| `CLOUDINARY_CLOUD_NAME` | Your Cloudinary cloud name                                      | No      |
+| `CLOUDINARY_API_KEY`    | Your Cloudinary API key                                         | No      |
+| `CLOUDINARY_API_SECRET` | Your Cloudinary API secret                                      | **Yes** |
+| `SWAGGER_ENABLED`       | `false` (auto-disabled when `NODE_ENV=production`)              | No      |
 
 ### Frontend (`Cloudflare Pages`)
 

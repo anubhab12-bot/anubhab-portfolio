@@ -23,8 +23,11 @@ const envSchema = z.object({
   LOGIN_RATE_LIMIT_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(900),
   LOGIN_MAX_FAILED_ATTEMPTS: z.coerce.number().int().min(1).max(20).default(5),
   LOGIN_LOCKOUT_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
-  STORAGE_PROVIDER: z.enum(['local']).default('local'),
+  STORAGE_PROVIDER: z.enum(['local', 'cloudinary']).default('local'),
   LOCAL_STORAGE_ROOT: z.string().min(1).default('./storage-data'),
+  CLOUDINARY_CLOUD_NAME: z.string().optional().default(''),
+  CLOUDINARY_API_KEY: z.string().optional().default(''),
+  CLOUDINARY_API_SECRET: z.string().optional().default(''),
   MAX_IMAGE_UPLOAD_MB: z.coerce.number().min(0.5).max(20).default(5),
   MAX_RESUME_UPLOAD_MB: z.coerce.number().min(0.5).max(25).default(10),
   SWAGGER_ENABLED: z
@@ -51,8 +54,13 @@ export type AppConfig = {
   loginRateLimitTtlSeconds: number;
   loginMaxFailedAttempts: number;
   loginLockoutMinutes: number;
-  storageProvider: 'local';
+  storageProvider: 'local' | 'cloudinary';
   localStorageRoot: string;
+  cloudinary: {
+    cloudName: string;
+    apiKey: string;
+    apiSecret: string;
+  };
   maxImageUploadBytes: number;
   maxResumeUploadBytes: number;
   swaggerEnabled: boolean;
@@ -75,6 +83,17 @@ export function validateAndBuildConfig(raw: Record<string, unknown>): AppConfig 
   if (isProduction && data.COOKIE_SECURE === false && process.env.COOKIE_SECURE === 'false') {
     throw new Error(
       'Invalid environment configuration: COOKIE_SECURE cannot be false in production',
+    );
+  }
+
+  if (
+    data.STORAGE_PROVIDER === 'cloudinary' &&
+    (!data.CLOUDINARY_CLOUD_NAME.trim() ||
+      !data.CLOUDINARY_API_KEY.trim() ||
+      !data.CLOUDINARY_API_SECRET.trim())
+  ) {
+    throw new Error(
+      'Invalid environment configuration: CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET are required when STORAGE_PROVIDER=cloudinary',
     );
   }
 
@@ -102,6 +121,11 @@ export function validateAndBuildConfig(raw: Record<string, unknown>): AppConfig 
     loginLockoutMinutes: data.LOGIN_LOCKOUT_MINUTES,
     storageProvider: data.STORAGE_PROVIDER,
     localStorageRoot: data.LOCAL_STORAGE_ROOT,
+    cloudinary: {
+      cloudName: data.CLOUDINARY_CLOUD_NAME.trim(),
+      apiKey: data.CLOUDINARY_API_KEY.trim(),
+      apiSecret: data.CLOUDINARY_API_SECRET.trim(),
+    },
     maxImageUploadBytes: Math.floor(data.MAX_IMAGE_UPLOAD_MB * 1024 * 1024),
     maxResumeUploadBytes: Math.floor(data.MAX_RESUME_UPLOAD_MB * 1024 * 1024),
     swaggerEnabled: isProduction ? false : (data.SWAGGER_ENABLED ?? true),

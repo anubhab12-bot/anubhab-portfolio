@@ -12,8 +12,8 @@ export class Asset {
   @Prop({ required: true, trim: true, maxlength: 180 })
   displayName!: string;
 
-  @Prop({ type: String, required: true, enum: ['local'], default: 'local' })
-  storageProvider!: 'local';
+  @Prop({ type: String, required: true, enum: ['local', 'cloudinary'], default: 'local' })
+  storageProvider!: 'local' | 'cloudinary';
 
   @Prop({ required: true, unique: true })
   storageKey!: string;
