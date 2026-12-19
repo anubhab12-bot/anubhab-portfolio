@@ -312,7 +312,7 @@ export function ProfileEditorPage() {
           </div>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-3">
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-300">Profile Photo</label>
             <select
@@ -321,6 +321,23 @@ export function ProfileEditorPage() {
               className="w-full rounded-lg border border-white/10 bg-canvas px-3 py-2 text-sm text-white"
             >
               <option value="">None</option>
+              {imageAssets.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.displayName} ({a.visibility})
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-slate-300">
+              Hero Image (Optional)
+            </label>
+            <select
+              value={form.heroAssetId ?? ''}
+              onChange={(e) => patch('heroAssetId', e.target.value || null)}
+              className="w-full rounded-lg border border-white/10 bg-canvas px-3 py-2 text-sm text-white"
+            >
+              <option value="">Default 3D Orbital / Glass</option>
               {imageAssets.map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.displayName} ({a.visibility})

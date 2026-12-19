@@ -29,14 +29,19 @@ import { canUseWebGL, useReducedMotion } from '../../shared/hooks/use-environmen
 
 const ThreeUiHeroScene = lazy(() => import('./ThreeUiHeroScene'));
 
-function StaticHeroFallback() {
+function StaticHeroFallback({ imageUrl }: { imageUrl?: string | null }) {
   return (
     <div
       aria-hidden="true"
       className="hero-static-grid pointer-events-none absolute inset-0 overflow-hidden"
     >
-      <div className="absolute left-1/2 top-1/4 h-80 w-80 -translate-x-1/2 rounded-full bg-accent/15 blur-3xl" />
-      <div className="absolute bottom-0 right-1/4 h-64 w-64 rounded-full bg-indigo-500/10 blur-3xl" />
+      <img
+        src={imageUrl || '/hero-visual.jpg'}
+        alt=""
+        className="h-full w-full object-cover object-right opacity-55"
+      />
+      <div className="absolute inset-0 bg-gradient-to-r from-canvas via-canvas/75 to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-t from-canvas via-transparent to-canvas/60" />
     </div>
   );
 }
@@ -269,7 +274,9 @@ export function PortfolioView({
             id="top"
             className="relative flex min-h-[82vh] items-center overflow-hidden border-b border-white/5 px-6 py-28"
           >
-            {webglReady ? (
+            {profile.heroImage ? (
+              <StaticHeroFallback imageUrl={profile.heroImage.url} />
+            ) : webglReady ? (
               <SceneErrorBoundary fallback={<StaticHeroFallback />}>
                 <Suspense fallback={<StaticHeroFallback />}>
                   <ThreeUiHeroScene accentTheme={siteSettings.accentTheme} />
