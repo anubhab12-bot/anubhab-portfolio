@@ -1,0 +1,809 @@
+import type { PublicPortfolioPayloadDto } from '@portfolio/shared-types';
+import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  ArrowRight,
+  Award,
+  Briefcase,
+  Code2,
+  Cpu,
+  Download,
+  ExternalLink,
+  Github,
+  GraduationCap,
+  Linkedin,
+  Mail,
+  MapPin,
+  Phone,
+  Send,
+} from 'lucide-react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { Link } from 'react-router-dom';
+import { z } from 'zod';
+import { ApiClientError, apiRequest } from '../../shared/api/http-client';
+import { SceneErrorBoundary } from '../../shared/components/ui-primitives';
+import { canUseWebGL, useReducedMotion } from '../../shared/hooks/use-environment';
+
+const ThreeUiHeroScene = lazy(() => import('./ThreeUiHeroScene'));
+
+function StaticHeroFallback() {
+  return (
+    <div
+      aria-hidden="true"
+      className="hero-static-grid pointer-events-none absolute inset-0 overflow-hidden"
+    >
+      <div className="absolute left-1/2 top-1/4 h-80 w-80 -translate-x-1/2 rounded-full bg-accent/15 blur-3xl" />
+      <div className="absolute bottom-0 right-1/4 h-64 w-64 rounded-full bg-indigo-500/10 blur-3xl" />
+    </div>
+  );
+}
+
+const contactSchema = z.object({
+  senderName: z.string().min(2, 'Please enter your name.').max(120),
+  senderEmail: z.string().email('Please enter a valid email address.').max(180),
+  message: z.string().min(10, 'Message must be at least 10 characters.').max(2000),
+  website: z.string().max(200).optional(),
+});
+
+type ContactFormValues = z.infer<typeof contactSchema>;
+
+function ContactFormCard() {
+  const [submitted, setSubmitted] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<ContactFormValues>({
+    resolver: zodResolver(contactSchema),
+  });
+
+  const onSubmit = async (values: ContactFormValues) => {
+    setErrorMsg(null);
+    try {
+      await apiRequest('/contact-messages', { method: 'POST', body: values });
+      setSubmitted(true);
+      reset();
+    } catch (err) {
+      setErrorMsg(
+        err instanceof ApiClientError ? err.message : 'Unable to send message right now.',
+      );
+    }
+  };
+
+  if (submitted) {
+    return (
+      <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-6 text-sm text-emerald-200">
+        Thank you for reaching out. Your message has been received.
+      </div>
+    );
+  }
+
+  return (
+    <form
+      onSubmit={handleSubmit(onSubmit)}
+      className="glass-panel space-y-4 rounded-2xl p-6"
+      noValidate
+    >
+      <h3 className="font-display text-lg font-semibold text-white">Send a message</h3>
+      {errorMsg && (
+        <div
+          role="alert"
+          className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-200"
+        >
+          {errorMsg}
+        </div>
+      )}
+      <div className="hidden" aria-hidden="true">
+        <label htmlFor="contact-website">Website</label>
+        <input
+          id="contact-website"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+          {...register('website')}
+        />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="contact-name" className="mb-1 block text-xs font-medium text-slate-300">
+            Name
+          </label>
+          <input
+            id="contact-name"
+            type="text"
+            {...register('senderName')}
+            className="w-full rounded-lg border border-white/10 bg-canvas px-3 py-2 text-sm text-white focus:border-accent focus:outline-none"
+          />
+          {errors.senderName && (
+            <p className="mt-1 text-xs text-red-300">{errors.senderName.message}</p>
+          )}
+        </div>
+        <div>
+          <label htmlFor="contact-email" className="mb-1 block text-xs font-medium text-slate-300">
+            Email
+          </label>
+          <input
+            id="contact-email"
+            type="email"
+            {...register('senderEmail')}
+            className="w-full rounded-lg border border-white/10 bg-canvas px-3 py-2 text-sm text-white focus:border-accent focus:outline-none"
+          />
+          {errors.senderEmail && (
+            <p className="mt-1 text-xs text-red-300">{errors.senderEmail.message}</p>
+          )}
+        </div>
+      </div>
+      <div>
+        <label htmlFor="contact-message" className="mb-1 block text-xs font-medium text-slate-300">
+          Message
+        </label>
+        <textarea
+          id="contact-message"
+          rows={4}
+          {...register('message')}
+          className="w-full rounded-lg border border-white/10 bg-canvas px-3 py-2 text-sm text-white focus:border-accent focus:outline-none"
+        />
+        {errors.message && <p className="mt-1 text-xs text-red-300">{errors.message.message}</p>}
+      </div>
+      <button
+        type="submit"
+        disabled={isSubmitting}
+        className="inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-slate-950 transition hover:opacity-90 disabled:opacity-60"
+      >
+        <Send className="h-4 w-4" />
+        {isSubmitting ? 'Sending...' : 'Send Message'}
+      </button>
+    </form>
+  );
+}
+
+function socialIcon(platform: string) {
+  const lower = platform.toLowerCase();
+  if (lower.includes('github')) return <Github className="h-4 w-4" />;
+  if (lower.includes('linkedin')) return <Linkedin className="h-4 w-4" />;
+  if (lower.includes('mail') || lower.includes('email')) return <Mail className="h-4 w-4" />;
+  return <ExternalLink className="h-4 w-4" />;
+}
+
+export function PortfolioView({
+  data,
+  isPreview = false,
+}: {
+  data: PublicPortfolioPayloadDto;
+  isPreview?: boolean;
+}) {
+  const { profile, siteSettings, experiences, skills, projects, education, certifications } = data;
+  const reducedMotion = useReducedMotion();
+  const [webglReady, setWebglReady] = useState(false);
+
+  useEffect(() => {
+    setWebglReady(!reducedMotion && canUseWebGL());
+  }, [reducedMotion]);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-accent', siteSettings.accentTheme || 'cyan');
+    document.title = siteSettings.siteTitle || 'Developer Portfolio';
+    const metaDesc = document.querySelector('meta[name="description"]');
+    if (metaDesc && siteSettings.metaDescription) {
+      metaDesc.setAttribute('content', siteSettings.metaDescription);
+    }
+  }, [siteSettings]);
+
+  const orderedSections = useMemo(
+    () =>
+      [...siteSettings.sections].filter((s) => s.visible).sort((a, b) => a.sortOrder - b.sortOrder),
+    [siteSettings.sections],
+  );
+
+  const skillCategories = useMemo(() => {
+    const map = new Map<string, typeof skills>();
+    for (const s of skills) {
+      const group = map.get(s.category) ?? [];
+      group.push(s);
+      map.set(s.category, group);
+    }
+    return Array.from(map.entries());
+  }, [skills]);
+
+  const navLinks = useMemo(() => {
+    const hasContent: Record<string, boolean> = {
+      about: Boolean(profile?.professionalSummary),
+      skills: skills.length > 0,
+      experience: experiences.length > 0,
+      projects: projects.length > 0,
+      interests: Boolean(profile?.engineeringInterests?.length),
+      education: education.length > 0,
+      certifications: certifications.length > 0,
+      contact: Boolean(
+        profile?.email ||
+        profile?.phone ||
+        profile?.socialLinks.length ||
+        siteSettings.contactFormEnabled,
+      ),
+    };
+    return orderedSections.filter((s) => s.key !== 'hero' && hasContent[s.key]);
+  }, [
+    orderedSections,
+    profile,
+    skills.length,
+    experiences.length,
+    projects.length,
+    education.length,
+    certifications.length,
+    siteSettings.contactFormEnabled,
+  ]);
+
+  const renderSection = (key: string, idx: number) => {
+    const num = String(idx).padStart(2, '0');
+
+    switch (key) {
+      case 'hero':
+        if (!profile) {
+          return (
+            <section
+              key="hero"
+              className="relative flex min-h-[75vh] items-center overflow-hidden border-b border-white/5 px-6 py-24"
+            >
+              <StaticHeroFallback />
+              <div className="relative z-10 mx-auto max-w-4xl text-center">
+                <h1 className="font-display text-4xl font-bold tracking-tight text-white sm:text-6xl">
+                  {siteSettings.siteTitle}
+                </h1>
+                <p className="mx-auto mt-6 max-w-2xl text-base text-slate-400">
+                  Portfolio content is being prepared by the owner and will appear here once
+                  published.
+                </p>
+              </div>
+            </section>
+          );
+        }
+        return (
+          <section
+            key="hero"
+            id="top"
+            className="relative flex min-h-[82vh] items-center overflow-hidden border-b border-white/5 px-6 py-28"
+          >
+            {webglReady ? (
+              <SceneErrorBoundary fallback={<StaticHeroFallback />}>
+                <Suspense fallback={<StaticHeroFallback />}>
+                  <ThreeUiHeroScene accentTheme={siteSettings.accentTheme} />
+                </Suspense>
+              </SceneErrorBoundary>
+            ) : (
+              <StaticHeroFallback />
+            )}
+
+            <div className="relative z-10 mx-auto w-full max-w-5xl">
+              <div className="max-w-3xl">
+                {profile.location && (
+                  <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-surface/70 px-3.5 py-1.5 font-mono text-xs text-slate-300 backdrop-blur">
+                    <MapPin className="h-3.5 w-3.5 text-accent" />
+                    <span>{profile.location}</span>
+                  </div>
+                )}
+                <h1 className="font-display text-5xl font-bold tracking-tight text-white sm:text-7xl">
+                  {profile.fullName}
+                </h1>
+                {profile.headline && (
+                  <p className="mt-5 font-display text-xl font-medium text-accent sm:text-2xl">
+                    {profile.headline}
+                  </p>
+                )}
+                {profile.availabilityText && (
+                  <p className="mt-4 inline-flex items-center gap-2 text-sm text-slate-300">
+                    <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                    {profile.availabilityText}
+                  </p>
+                )}
+                <div className="mt-9 flex flex-wrap items-center gap-4">
+                  {projects.length > 0 && (
+                    <a
+                      href="#projects"
+                      className="inline-flex items-center gap-2 rounded-xl bg-accent px-6 py-3 text-sm font-semibold text-slate-950 transition hover:opacity-90"
+                    >
+                      View Projects
+                      <ArrowRight className="h-4 w-4" />
+                    </a>
+                  )}
+                  {profile.hasResume && profile.resumeUrl && (
+                    <a
+                      href={profile.resumeUrl}
+                      className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-surface/60 px-6 py-3 text-sm font-medium text-white backdrop-blur transition hover:border-white/30 hover:bg-white/10"
+                    >
+                      <Download className="h-4 w-4" />
+                      Download Resume
+                    </a>
+                  )}
+                </div>
+              </div>
+            </div>
+          </section>
+        );
+
+      case 'about':
+        if (!profile?.professionalSummary) return null;
+        return (
+          <section key="about" id="about" className="mx-auto max-w-5xl px-6 py-24">
+            <div className="grid gap-10 md:grid-cols-[1fr_auto] md:items-start">
+              <div>
+                <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
+                  {num} / About
+                </p>
+                <h2 className="mt-3 font-display text-3xl font-bold text-white">Background</h2>
+                <p className="mt-6 whitespace-pre-line text-base leading-relaxed text-slate-300">
+                  {profile.professionalSummary}
+                </p>
+              </div>
+              {profile.profilePhoto && (
+                <img
+                  src={profile.profilePhoto.url}
+                  alt={profile.profilePhoto.altText || profile.fullName}
+                  loading="lazy"
+                  className="h-44 w-44 rounded-2xl border border-white/10 object-cover shadow-xl"
+                />
+              )}
+            </div>
+          </section>
+        );
+
+      case 'skills':
+        if (skillCategories.length === 0) return null;
+        return (
+          <section key="skills" id="skills" className="border-t border-white/5 bg-surface/30">
+            <div className="mx-auto max-w-5xl px-6 py-24">
+              <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
+                {num} / Skills
+              </p>
+              <h2 className="mt-3 font-display text-3xl font-bold text-white">Technical Stack</h2>
+              <div className="mt-10 grid gap-6 md:grid-cols-2">
+                {skillCategories.map(([category, items]) => (
+                  <div
+                    key={category}
+                    className="rounded-2xl border border-white/8 bg-surface/70 p-6"
+                  >
+                    <div className="mb-4 flex items-center gap-2 text-sm font-semibold text-white">
+                      <Code2 className="h-4 w-4 text-accent" />
+                      {category}
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {items.map((skill) => (
+                        <span
+                          key={skill.id}
+                          className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-canvas px-3 py-1.5 text-xs text-slate-200"
+                        >
+                          <span className="font-medium">{skill.name}</span>
+                          {skill.proficiencyLabel && (
+                            <span className="rounded bg-accent-soft px-1.5 py-0.5 font-mono text-[10px] text-accent">
+                              {skill.proficiencyLabel}
+                            </span>
+                          )}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        );
+
+      case 'experience':
+        if (experiences.length === 0) return null;
+        return (
+          <section key="experience" id="experience" className="border-t border-white/5">
+            <div className="mx-auto max-w-5xl px-6 py-24">
+              <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
+                {num} / Experience
+              </p>
+              <h2 className="mt-3 font-display text-3xl font-bold text-white">Work History</h2>
+              <div className="mt-10 space-y-6 border-l border-white/10 pl-6">
+                {experiences.map((exp) => (
+                  <article
+                    key={exp.id}
+                    className="relative rounded-2xl border border-white/8 bg-surface/60 p-6"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="absolute -left-[31px] top-7 h-3 w-3 rounded-full border-2 border-canvas bg-accent"
+                    />
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <h3 className="font-display text-lg font-semibold text-white">
+                          {exp.jobTitle || 'Role'}
+                        </h3>
+                        <p className="mt-0.5 flex items-center gap-1.5 text-sm text-accent">
+                          <Briefcase className="h-3.5 w-3.5" />
+                          <span>{exp.companyName || 'Organization'}</span>
+                          {exp.location && <span className="text-slate-400">· {exp.location}</span>}
+                        </p>
+                      </div>
+                      {(exp.startDate || exp.endDate || exp.isCurrent) && (
+                        <span className="font-mono text-xs text-slate-400">
+                          {exp.startDate ?? ''} — {exp.isCurrent ? 'Present' : (exp.endDate ?? '')}
+                        </span>
+                      )}
+                    </div>
+                    {exp.summary && (
+                      <p className="mt-4 text-sm leading-relaxed text-slate-300">{exp.summary}</p>
+                    )}
+                    {exp.responsibilities.length > 0 && (
+                      <ul className="mt-4 list-disc space-y-1.5 pl-5 text-sm text-slate-300">
+                        {exp.responsibilities.map((item, rIdx) => (
+                          <li key={rIdx}>{item}</li>
+                        ))}
+                      </ul>
+                    )}
+                    {exp.technologies.length > 0 && (
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        {exp.technologies.map((tech) => (
+                          <span
+                            key={tech}
+                            className="rounded-md bg-white/5 px-2.5 py-1 font-mono text-[11px] text-slate-300"
+                          >
+                            {tech}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </article>
+                ))}
+              </div>
+            </div>
+          </section>
+        );
+
+      case 'projects':
+        if (projects.length === 0) return null;
+        return (
+          <section key="projects" id="projects" className="border-t border-white/5 bg-surface/30">
+            <div className="mx-auto max-w-5xl px-6 py-24">
+              <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
+                {num} / Projects
+              </p>
+              <h2 className="mt-3 font-display text-3xl font-bold text-white">Selected Work</h2>
+              <div className="mt-10 grid gap-6 md:grid-cols-2">
+                {projects.map((project) => (
+                  <article
+                    key={project.id}
+                    className="group flex flex-col overflow-hidden rounded-2xl border border-white/8 bg-surface transition hover:border-accent/40"
+                  >
+                    {project.coverImage ? (
+                      <img
+                        src={project.coverImage.url}
+                        alt={project.coverImage.altText || project.title}
+                        loading="lazy"
+                        className="h-48 w-full object-cover transition duration-500 group-hover:scale-[1.02]"
+                      />
+                    ) : (
+                      <div className="hero-static-grid flex h-36 items-center justify-center border-b border-white/5">
+                        <span className="font-display text-2xl font-bold tracking-tight text-white/40">
+                          {project.title}
+                        </span>
+                      </div>
+                    )}
+                    <div className="flex flex-1 flex-col p-6">
+                      <div className="flex items-start justify-between gap-3">
+                        <h3 className="font-display text-xl font-semibold text-white">
+                          {project.title}
+                        </h3>
+                        {project.featured && (
+                          <span className="rounded-full bg-accent-soft px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-accent">
+                            Featured
+                          </span>
+                        )}
+                      </div>
+                      {project.shortDescription && (
+                        <p className="mt-3 flex-1 text-sm leading-relaxed text-slate-300">
+                          {project.shortDescription}
+                        </p>
+                      )}
+                      {project.technologies.length > 0 && (
+                        <div className="mt-4 flex flex-wrap gap-1.5">
+                          {project.technologies.map((tech) => (
+                            <span
+                              key={tech}
+                              className="rounded bg-white/5 px-2 py-0.5 font-mono text-[11px] text-slate-300"
+                            >
+                              {tech}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      <div className="mt-6 flex flex-wrap items-center gap-4 border-t border-white/5 pt-4 text-xs font-medium">
+                        {project.liveUrl && (
+                          <a
+                            href={project.liveUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 text-accent hover:underline"
+                          >
+                            Live Site <ExternalLink className="h-3.5 w-3.5" />
+                          </a>
+                        )}
+                        {project.sourceCodeUrl && (
+                          <a
+                            href={project.sourceCodeUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 text-slate-300 hover:text-white"
+                          >
+                            <Github className="h-3.5 w-3.5" /> Source
+                          </a>
+                        )}
+                        {!isPreview && (
+                          <Link
+                            to={`/projects/${project.slug}`}
+                            className="ml-auto inline-flex items-center gap-1 text-slate-300 hover:text-white"
+                          >
+                            Details <ArrowRight className="h-3.5 w-3.5" />
+                          </Link>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </div>
+          </section>
+        );
+
+      case 'interests':
+        if (!profile?.engineeringInterests?.length) return null;
+        return (
+          <section key="interests" id="interests" className="border-t border-white/5">
+            <div className="mx-auto max-w-5xl px-6 py-24">
+              <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
+                {num} / Engineering Interests
+              </p>
+              <h2 className="mt-3 font-display text-3xl font-bold text-white">Focus Areas</h2>
+              <div className="mt-10 grid gap-6 md:grid-cols-2">
+                {profile.engineeringInterests.map((item) => (
+                  <div
+                    key={item.title}
+                    className="rounded-2xl border border-white/8 bg-surface/60 p-6"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <Cpu className="h-4 w-4 text-accent" />
+                      <h3 className="font-display text-lg font-semibold text-white">
+                        {item.title}
+                      </h3>
+                    </div>
+                    {item.description && (
+                      <p className="mt-3 text-sm leading-relaxed text-slate-300">
+                        {item.description}
+                      </p>
+                    )}
+                    {item.tags.length > 0 && (
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        {item.tags.map((tag) => (
+                          <span
+                            key={tag}
+                            className="rounded-md bg-accent-soft px-2.5 py-1 font-mono text-[11px] text-accent"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        );
+
+      case 'education':
+        if (education.length === 0) return null;
+        return (
+          <section key="education" id="education" className="border-t border-white/5 bg-surface/30">
+            <div className="mx-auto max-w-5xl px-6 py-24">
+              <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
+                {num} / Education
+              </p>
+              <h2 className="mt-3 font-display text-3xl font-bold text-white">
+                Academic Background
+              </h2>
+              <div className="mt-8 grid gap-5 md:grid-cols-2">
+                {education.map((edu) => (
+                  <div key={edu.id} className="rounded-2xl border border-white/8 bg-surface p-6">
+                    <GraduationCap className="h-5 w-5 text-accent" />
+                    <h3 className="mt-3 font-display text-lg font-semibold text-white">
+                      {edu.qualification}
+                    </h3>
+                    <p className="text-sm text-slate-300">
+                      {edu.institution}
+                      {edu.fieldOfStudy ? ` · ${edu.fieldOfStudy}` : ''}
+                    </p>
+                    {(edu.startDate || edu.endDate) && (
+                      <p className="mt-2 font-mono text-xs text-slate-400">
+                        {edu.startDate ?? ''} — {edu.endDate ?? ''}
+                      </p>
+                    )}
+                    {edu.details && <p className="mt-3 text-sm text-slate-300">{edu.details}</p>}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        );
+
+      case 'certifications':
+        if (certifications.length === 0) return null;
+        return (
+          <section key="certifications" id="certifications" className="border-t border-white/5">
+            <div className="mx-auto max-w-5xl px-6 py-24">
+              <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
+                {num} / Certifications
+              </p>
+              <h2 className="mt-3 font-display text-3xl font-bold text-white">
+                Certifications & Achievements
+              </h2>
+              <div className="mt-8 grid gap-5 md:grid-cols-2">
+                {certifications.map((cert) => (
+                  <div key={cert.id} className="rounded-2xl border border-white/8 bg-surface p-6">
+                    <Award className="h-5 w-5 text-accent" />
+                    <h3 className="mt-3 font-display text-lg font-semibold text-white">
+                      {cert.name}
+                    </h3>
+                    <p className="text-sm text-slate-300">{cert.issuer}</p>
+                    {cert.issueDate && (
+                      <p className="mt-1 font-mono text-xs text-slate-400">
+                        Issued {cert.issueDate}
+                      </p>
+                    )}
+                    {cert.credentialId && (
+                      <p className="mt-2 font-mono text-xs text-slate-400">
+                        ID: {cert.credentialId}
+                      </p>
+                    )}
+                    {cert.credentialUrl && (
+                      <a
+                        href={cert.credentialUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline"
+                      >
+                        Verify Credential <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        );
+
+      case 'contact': {
+        const hasLinks =
+          Boolean(profile?.email) ||
+          Boolean(profile?.phone) ||
+          Boolean(profile?.socialLinks.length);
+        if (!hasLinks && !siteSettings.contactFormEnabled) return null;
+
+        return (
+          <section key="contact" id="contact" className="border-t border-white/5 bg-surface/30">
+            <div className="mx-auto max-w-5xl px-6 py-24">
+              <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
+                {num} / Contact
+              </p>
+              <h2 className="mt-3 font-display text-3xl font-bold text-white">Get in Touch</h2>
+              <div className="mt-8 grid gap-8 md:grid-cols-2">
+                <div className="space-y-4">
+                  {profile?.email && (
+                    <a
+                      href={`mailto:${profile.email}`}
+                      className="flex items-center gap-3 rounded-xl border border-white/8 bg-surface p-4 text-sm text-slate-200 transition hover:border-accent/40"
+                    >
+                      <Mail className="h-4 w-4 text-accent" />
+                      <span>{profile.email}</span>
+                    </a>
+                  )}
+                  {profile?.phone && (
+                    <a
+                      href={`tel:${profile.phone}`}
+                      className="flex items-center gap-3 rounded-xl border border-white/8 bg-surface p-4 text-sm text-slate-200 transition hover:border-accent/40"
+                    >
+                      <Phone className="h-4 w-4 text-accent" />
+                      <span>{profile.phone}</span>
+                    </a>
+                  )}
+                  {profile?.socialLinks.map((link) => (
+                    <a
+                      key={`${link.platform}-${link.url}`}
+                      href={link.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center gap-3 rounded-xl border border-white/8 bg-surface p-4 text-sm text-slate-200 transition hover:border-accent/40"
+                    >
+                      <span className="text-accent">{socialIcon(link.platform)}</span>
+                      <span>{link.label}</span>
+                      <ExternalLink className="ml-auto h-3.5 w-3.5 text-slate-500" />
+                    </a>
+                  ))}
+                </div>
+                {siteSettings.contactFormEnabled && !isPreview && <ContactFormCard />}
+              </div>
+            </div>
+          </section>
+        );
+      }
+
+      default:
+        return null;
+    }
+  };
+
+  let visibleCounter = 0;
+
+  return (
+    <div className="min-h-screen bg-canvas text-slate-100">
+      {isPreview && (
+        <div className="sticky top-0 z-50 bg-amber-500 px-4 py-2 text-center text-xs font-semibold text-slate-950">
+          Preview Mode — Includes unpublished draft items. Visitors only see published content.
+        </div>
+      )}
+
+      <header
+        className={`glass-panel sticky z-40 border-b border-white/5 ${isPreview ? 'top-8' : 'top-0'}`}
+      >
+        <nav
+          aria-label="Primary navigation"
+          className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4"
+        >
+          <a href="#top" className="font-display text-base font-bold tracking-tight text-white">
+            {profile?.displayName || 'Portfolio'}
+            <span className="text-accent">.</span>
+          </a>
+          <div className="hidden items-center gap-6 md:flex">
+            {navLinks.map((s) => (
+              <a
+                key={s.key}
+                href={`#${s.key}`}
+                className="text-xs font-medium text-slate-300 transition hover:text-white"
+              >
+                {s.label}
+              </a>
+            ))}
+            {profile?.hasResume && profile.resumeUrl && (
+              <a
+                href={profile.resumeUrl}
+                className="rounded-lg border border-accent/40 bg-accent-soft px-3 py-1.5 font-mono text-[11px] font-medium text-accent transition hover:bg-accent hover:text-slate-950"
+              >
+                CV
+              </a>
+            )}
+          </div>
+        </nav>
+      </header>
+
+      <main>
+        {orderedSections.map((section) => {
+          const el = renderSection(section.key, visibleCounter);
+          if (el && section.key !== 'hero') visibleCounter += 1;
+          return el;
+        })}
+      </main>
+
+      <footer className="border-t border-white/5 px-6 py-10">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 text-xs text-slate-400 sm:flex-row">
+          <p>{siteSettings.footerText}</p>
+          <div className="flex items-center gap-5">
+            {profile?.socialLinks.map((link) => (
+              <a
+                key={`footer-${link.platform}-${link.url}`}
+                href={link.url}
+                target="_blank"
+                rel="noreferrer"
+                className="transition hover:text-white"
+              >
+                {link.label}
+              </a>
+            ))}
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}

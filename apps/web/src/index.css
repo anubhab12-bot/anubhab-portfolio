@@ -1,0 +1,67 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --accent-rgb: 56 189 248; /* cyan default (#38BDF8) */
+}
+
+[data-accent='cyan'] {
+  --accent-rgb: 56 189 248;
+}
+
+[data-accent='blue'] {
+  --accent-rgb: 96 165 250;
+}
+
+[data-accent='violet'] {
+  --accent-rgb: 167 139 250;
+}
+
+[data-accent='emerald'] {
+  --accent-rgb: 52 211 153;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #080a0e;
+    color: #f1f5f9;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--accent-rgb));
+    outline-offset: 2px;
+  }
+}
+
+.glass-panel {
+  background: rgba(15, 19, 26, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.hero-static-grid {
+  background-image:
+    radial-gradient(ellipse 70% 55% at 50% 0%, rgb(var(--accent-rgb) / 0.18), transparent 70%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    48px 48px,
+    48px 48px;
+}

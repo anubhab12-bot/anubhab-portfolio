@@ -1,0 +1,97 @@
+name: CI Quality Gates
+
+on:
+  pull_request:
+    branches:
+      - dev
+      - test
+      - uat
+      - release
+  push:
+    branches:
+      - dev
+      - test
+      - uat
+      - release
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Lint, Typecheck, Test & Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.6.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build shared types
+        run: pnpm --filter @portfolio/shared-types build
+
+      - name: Format check
+        run: pnpm format:check
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Unit & integration tests
+        env:
+          NODE_ENV: test
+          SESSION_SECRET: ci-test-session-secret-minimum-32-chars-value
+          MONGODB_URI: mongodb://127.0.0.1:27017/anubhab_portfolio_ci
+        run: pnpm test
+
+      - name: E2E & security tests
+        env:
+          NODE_ENV: test
+          SESSION_SECRET: ci-test-session-secret-minimum-32-chars-value
+          MONGODB_URI: mongodb://127.0.0.1:27017/anubhab_portfolio_ci
+        run: pnpm test:e2e
+
+      - name: Production builds
+        run: pnpm build
+
+  security:
+    name: Dependency Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.6.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Audit high/critical vulnerabilities
+        run: pnpm audit --audit-level=high

@@ -1,0 +1,15 @@
+node_modules
+dist
+lib-dist
+build
+coverage
+.env
+.env.*
+!.env.example
+pnpm-lock.yaml
+storage-data
+*.log
+.DS_Store
+.agents
+.github/modernize
+

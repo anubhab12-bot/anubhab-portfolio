@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Environment & secrets (NEVER commit real env files)
+.env
+.env.local
+.env.development
+.env.test
+.env.uat
+.env.production
+.env.*.local
+!.env.example
+
+# Local uploaded assets & database dumps
+apps/api/storage-data/
+backups/
+*.archive
+*.dump
+
+# Logs & temp files
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

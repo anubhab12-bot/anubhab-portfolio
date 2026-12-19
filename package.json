@@ -1,0 +1,29 @@
+{
+  "name": "anubhab-portfolio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Personal developer portfolio and private single-owner CMS for Anubhab Nandi",
+  "packageManager": "pnpm@9.6.0",
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @portfolio/api --filter @portfolio/web dev",
+    "dev:api": "pnpm --filter @portfolio/api dev",
+    "dev:web": "pnpm --filter @portfolio/web dev",
+    "build": "pnpm --filter @portfolio/shared-types build && pnpm --filter @portfolio/api build && pnpm --filter @portfolio/web build",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "test:e2e": "pnpm --filter @portfolio/api test:e2e",
+    "format": "prettier --write \"**/*.{ts,tsx,js,mjs,json,md,css,yml,yaml}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,json,md,css,yml,yaml}\"",
+    "seed:owner": "pnpm --filter @portfolio/api seed:owner",
+    "seed:drafts": "pnpm --filter @portfolio/api seed:drafts"
+  },
+  "devDependencies": {
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.2"
+  }
+}
