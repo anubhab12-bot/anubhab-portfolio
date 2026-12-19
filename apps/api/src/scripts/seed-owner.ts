@@ -1,4 +1,7 @@
-import 'dotenv/config';
+import * as path from 'path';
+import * as dotenv from 'dotenv';
+dotenv.config({ path: path.resolve(__dirname, '../../../../.env') });
+dotenv.config();
 import * as readline from 'readline';
 import * as mongoose from 'mongoose';
 import * as argon2 from 'argon2';

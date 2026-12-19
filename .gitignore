@@ -30,7 +30,8 @@ logs/
 npm-debug.log*
 pnpm-debug.log*
 
-# OS / IDE
+# OS / IDE / CLI caches
+.wrangler/
 .DS_Store
 Thumbs.db
 .vscode/

@@ -1,4 +1,7 @@
-import 'dotenv/config';
+import * as path from 'path';
+import * as dotenv from 'dotenv';
+dotenv.config({ path: path.resolve(__dirname, '../../../../.env') });
+dotenv.config();
 import * as mongoose from 'mongoose';
 import { Experience, ExperienceSchema } from '../modules/experience/experience.schema';
 import { Profile, ProfileSchema } from '../modules/profile/profile.schema';
