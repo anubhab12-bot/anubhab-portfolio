@@ -4,7 +4,7 @@ import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 
 import { useReducedMotion } from '../../shared/hooks/use-environment';
 
 export type MotionTheme = 'orbital' | 'constellation' | 'warp' | 'nebula';
-export type VfxMode = 'cinema' | 'anamorphic' | 'clean';
+export type VfxMode = 'breach' | 'cinema' | 'anamorphic' | 'clean';
 
 interface ClickBurst {
   id: number;
@@ -472,6 +472,89 @@ const VFX_BOKEH = [
   { id: 8, left: '54%', top: '44%', size: '7px', duration: '8.5s', delay: '-1.5s' },
 ];
 
+const CIPHER_GLYPHS = '01X#$%&@/_*<>[]79';
+
+export function CipherText({
+  text,
+  className = '',
+}: {
+  text: string;
+  className?: string;
+}) {
+  const reducedMotion = useReducedMotion();
+  const ref = useRef<HTMLSpanElement>(null);
+  const [display, setDisplay] = useState(text);
+  const hasRun = useRef(false);
+
+  const runDecrypt = () => {
+    if (reducedMotion || typeof IntersectionObserver === 'undefined') {
+      setDisplay(text);
+      return;
+    }
+    let frame = 0;
+    const totalFrames = Math.max(12, text.length * 2);
+    const id = window.setInterval(() => {
+      frame += 1;
+      const revealed = Math.floor((frame / totalFrames) * text.length);
+      const next = text
+        .split('')
+        .map((ch, idx) => {
+          if (ch === ' ') return ' ';
+          if (idx < revealed) return ch;
+          return CIPHER_GLYPHS[(idx + frame) % CIPHER_GLYPHS.length];
+        })
+        .join('');
+      setDisplay(next);
+      if (frame >= totalFrames) {
+        window.clearInterval(id);
+        setDisplay(text);
+      }
+    }, 32);
+  };
+
+  useEffect(() => {
+    setDisplay(text);
+  }, [text]);
+
+  useEffect(() => {
+    if (reducedMotion || typeof IntersectionObserver === 'undefined') return;
+    const el = ref.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting) && !hasRun.current) {
+          hasRun.current = true;
+          runDecrypt();
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.2 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text, reducedMotion]);
+
+  return (
+    <span
+      ref={ref}
+      onMouseEnter={runDecrypt}
+      className={className}
+    >
+      {display}
+    </span>
+  );
+}
+
+const DATA_STREAMS = [
+  { id: 1, left: '6%', code: '0x7F · BREACH', duration: '11s', delay: '-2s' },
+  { id: 2, left: '19%', code: 'SYS // 4A9C', duration: '14s', delay: '-6s' },
+  { id: 3, left: '34%', code: '10110 · AUTH', duration: '12s', delay: '-4s' },
+  { id: 4, left: '52%', code: 'FF:04:E2:9B', duration: '15s', delay: '-9s' },
+  { id: 5, left: '71%', code: 'NODE // SYNC', duration: '13s', delay: '-1s' },
+  { id: 6, left: '86%', code: '0x00 · ROOT', duration: '10.5s', delay: '-5s' },
+];
+
 export function VfxAtmosphereLayer({ mode }: { mode: VfxMode }) {
   const reducedMotion = useReducedMotion();
   if (reducedMotion || mode === 'clean') return null;
@@ -503,6 +586,32 @@ export function VfxAtmosphereLayer({ mode }: { mode: VfxMode }) {
           }}
         />
       ))}
+
+      {/* Data Breach hex stream + chromatic glitch slice */}
+      {mode === 'breach' && (
+        <>
+          {DATA_STREAMS.map((s) => (
+            <span
+              key={s.id}
+              className="animate-data-stream absolute top-0 whitespace-nowrap font-bank text-[9px] tracking-[0.22em] text-accent/30"
+              style={{
+                left: s.left,
+                animationDuration: s.duration,
+                animationDelay: s.delay,
+              }}
+            >
+              {s.code}
+            </span>
+          ))}
+          <div
+            className="animate-breach-slice absolute inset-x-0 top-0 h-[2px]"
+            style={{
+              background:
+                'linear-gradient(90deg, transparent, rgba(255,42,95,0.65) 35%, rgb(var(--accent-rgb) / 0.85) 65%, transparent)',
+            }}
+          />
+        </>
+      )}
 
       {/* Anamorphic horizontal lens flare + optical scan sweep */}
       {mode === 'anamorphic' && (
@@ -599,8 +708,9 @@ export function TechMarquee({ items }: { items: string[] }) {
 }
 
 const VFX_MODES: Array<{ id: VfxMode; label: string }> = [
+  { id: 'breach', label: 'Breach' },
   { id: 'cinema', label: 'Cinema' },
-  { id: 'anamorphic', label: 'Anamorphic' },
+  { id: 'anamorphic', label: 'Flare' },
   { id: 'clean', label: 'Clean' },
 ];
 
@@ -674,7 +784,7 @@ export function ThemeSwitcherPill({
           <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">
             VFX Layer
           </p>
-          <div className="grid grid-cols-3 gap-1.5">
+          <div className="grid grid-cols-2 gap-1.5">
             {VFX_MODES.map((v) => (
               <button
                 key={v.id}

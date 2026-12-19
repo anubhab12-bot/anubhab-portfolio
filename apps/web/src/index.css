@@ -428,3 +428,80 @@
   animation: anamorphic-sweep 9s ease-in-out infinite;
   will-change: transform, opacity;
 }
+
+@keyframes breach-glitch {
+  0%,
+  88%,
+  100% {
+    text-shadow: none;
+    transform: translate3d(0, 0, 0);
+  }
+  89% {
+    text-shadow:
+      -2px 0 rgba(255, 42, 95, 0.8),
+      2px 0 rgb(var(--accent-rgb) / 0.9);
+    transform: translate3d(-1.5px, 0, 0);
+  }
+  91% {
+    text-shadow:
+      2px 0 rgba(255, 42, 95, 0.75),
+      -2px 0 rgb(var(--accent-rgb) / 0.9);
+    transform: translate3d(1.5px, 0.5px, 0);
+  }
+  93% {
+    text-shadow: none;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes breach-slice {
+  0%,
+  86%,
+  100% {
+    opacity: 0;
+    transform: translateY(-20vh);
+  }
+  88% {
+    opacity: 0.75;
+    transform: translateY(32vh);
+  }
+  90% {
+    opacity: 0.5;
+    transform: translateY(64vh);
+  }
+  92% {
+    opacity: 0;
+    transform: translateY(90vh);
+  }
+}
+
+@keyframes data-stream-float {
+  0% {
+    transform: translate3d(0, -10vh, 0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.38;
+  }
+  85% {
+    opacity: 0.38;
+  }
+  100% {
+    transform: translate3d(0, 105vh, 0);
+    opacity: 0;
+  }
+}
+
+.data-breach-glitch {
+  animation: breach-glitch 6.5s infinite;
+}
+
+.animate-breach-slice {
+  animation: breach-slice 6.5s infinite;
+  will-change: transform, opacity;
+}
+
+.animate-data-stream {
+  animation: data-stream-float linear infinite;
+  will-change: transform, opacity;
+}

@@ -28,6 +28,7 @@ import { SceneErrorBoundary } from '../../shared/components/ui-primitives';
 import { canUseWebGL, useReducedMotion } from '../../shared/hooks/use-environment';
 import {
   Ambient3DDepthLayer,
+  CipherText,
   ClickBurstLayer,
   CursorSpotlight,
   KineticText,
@@ -206,7 +207,7 @@ export function PortfolioView({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeAccent, setActiveAccent] = useState<AccentTheme>(siteSettings.accentTheme || 'cyan');
   const [motionTheme, setMotionTheme] = useState<MotionTheme>('orbital');
-  const [vfxMode, setVfxMode] = useState<VfxMode>('cinema');
+  const [vfxMode, setVfxMode] = useState<VfxMode>('breach');
   const { progress: scrollProgress, scrollY } = useScrollProgress();
 
   const marqueeItems = useMemo(() => {
@@ -367,7 +368,7 @@ export function PortfolioView({
                   </Reveal>
                 )}
                 <Reveal delayMs={100}>
-                  <h1 className="font-trajan text-4xl font-bold uppercase tracking-[0.06em] sm:text-6xl lg:text-7xl">
+                  <h1 className="data-breach-glitch font-trajan text-4xl font-bold uppercase tracking-[0.06em] sm:text-6xl lg:text-7xl">
                     <KineticText
                       text={profile.fullName}
                       wordClassName="cinematic-headline"
@@ -638,8 +639,8 @@ export function PortfolioView({
                     )}
                     <div className="flex flex-1 flex-col p-6">
                       <div className="flex items-start justify-between gap-3">
-                        <h3 className="font-futura text-xl font-bold uppercase tracking-[0.03em] text-white">
-                          {project.title}
+                        <h3 className="data-breach-glitch font-trajan text-xl font-bold uppercase tracking-[0.06em] text-white">
+                          <CipherText text={project.title} />
                         </h3>
                         {project.featured && (
                           <span className="rounded-full bg-accent-soft px-2.5 py-0.5 font-bank text-[9px] uppercase tracking-[0.18em] text-accent">
