@@ -319,7 +319,7 @@ export function PortfolioView({
           <section
             key="hero"
             id="top"
-            className="relative flex min-h-[88vh] items-center overflow-hidden border-b border-white/5 px-6 py-28"
+            className="relative flex min-h-[85vh] items-center overflow-hidden border-b border-white/5 px-5 py-24 sm:min-h-[88vh] sm:px-6 sm:py-28"
           >
             <div
               aria-hidden="true"
@@ -368,7 +368,7 @@ export function PortfolioView({
                   </Reveal>
                 )}
                 <Reveal delayMs={100}>
-                  <h1 className="data-breach-glitch font-trajan text-4xl font-bold uppercase tracking-[0.06em] sm:text-6xl lg:text-7xl">
+                  <h1 className="data-breach-glitch font-trajan text-3xl font-bold uppercase tracking-[0.05em] sm:text-6xl sm:tracking-[0.06em] lg:text-7xl">
                     <KineticText
                       text={profile.fullName}
                       wordClassName="cinematic-headline"
@@ -379,7 +379,7 @@ export function PortfolioView({
                 </Reveal>
                 {profile.headline && (
                   <Reveal delayMs={180}>
-                    <p className="mt-5 font-futura text-xl font-semibold tracking-wide text-accent sm:text-2xl">
+                    <p className="mt-4 font-futura text-lg font-semibold tracking-wide text-accent sm:mt-5 sm:text-2xl">
                       <KineticText text={profile.headline} baseDelayMs={220} staggerMs={35} />
                     </p>
                   </Reveal>
@@ -452,7 +452,7 @@ export function PortfolioView({
                 </div>
               </Reveal>
               {profile.profilePhoto && (
-                <Reveal direction="scale" delayMs={120}>
+                <Reveal direction="scale" delayMs={120} className="mx-auto md:mx-0">
                   <TiltCard maxTilt={8} className="rounded-2xl">
                     <div className="group relative overflow-hidden rounded-2xl border border-white/10 bg-surface/60 p-1.5 shadow-2xl">
                       <div
@@ -990,7 +990,7 @@ export function PortfolioView({
                   key={`mobile-${s.key}`}
                   href={`#${s.key}`}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="text-sm font-medium text-slate-200 hover:text-accent"
+                  className="font-bank text-xs uppercase tracking-[0.16em] text-slate-200 hover:text-accent"
                 >
                   {s.label}
                 </a>
@@ -999,7 +999,7 @@ export function PortfolioView({
                 <a
                   href={profile.resumeUrl}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="mt-1 inline-flex w-fit items-center gap-1.5 rounded-lg border border-accent/40 bg-accent-soft px-3 py-1.5 font-mono text-xs text-accent"
+                  className="cinematic-btn mt-1 inline-flex w-fit items-center gap-1.5 rounded-lg border border-accent/40 bg-accent-soft px-3 py-1.5 font-bank text-[11px] uppercase tracking-[0.16em] text-accent"
                 >
                   <Download className="h-3.5 w-3.5" /> Download CV
                 </a>

@@ -64,13 +64,13 @@ export function Ambient3DDepthLayer({ scrollY }: { scrollY: number }) {
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
       <div className="cinematic-vignette absolute inset-0" />
       <div
-        className="animate-orbit-drift absolute -left-32 top-[28%] h-96 w-96 rounded-full border border-accent/10 bg-accent/[0.02] blur-[1px]"
+        className="animate-orbit-drift absolute -left-20 top-[26%] h-56 w-56 rounded-full border border-accent/10 bg-accent/[0.02] blur-[1px] sm:-left-32 sm:top-[28%] sm:h-96 sm:w-96"
         style={{
           transform: `translate3d(0, ${Math.round(-scrollY * 0.06)}px, 0) rotateX(55deg)`,
         }}
       />
       <div
-        className="animate-orbit-drift absolute -right-40 top-[62%] h-[28rem] w-[28rem] rounded-full border border-accent/10 bg-accent/[0.02]"
+        className="animate-orbit-drift absolute -right-24 top-[62%] h-64 w-64 rounded-full border border-accent/10 bg-accent/[0.02] sm:-right-40 sm:h-[28rem] sm:w-[28rem]"
         style={{
           animationDelay: '-8s',
           transform: `translate3d(0, ${Math.round(-scrollY * 0.09)}px, 0) rotateY(45deg)`,
@@ -328,7 +328,7 @@ export function TiltCard({
       onPointerMove={onMove}
       onPointerLeave={onLeave}
       style={{ transform: style.transform }}
-      className={`relative transition-transform duration-200 ease-out will-change-transform ${className}`}
+      className={`relative transition-transform duration-200 ease-out active:scale-[0.98] will-change-transform ${className}`}
     >
       <div
         aria-hidden="true"
@@ -593,7 +593,7 @@ export function VfxAtmosphereLayer({ mode }: { mode: VfxMode }) {
           {DATA_STREAMS.map((s) => (
             <span
               key={s.id}
-              className="animate-data-stream absolute top-0 whitespace-nowrap font-bank text-[9px] tracking-[0.22em] text-accent/30"
+              className="animate-data-stream absolute top-0 whitespace-nowrap font-bank text-[8px] tracking-[0.18em] text-accent/30 sm:text-[9px] sm:tracking-[0.22em]"
               style={{
                 left: s.left,
                 animationDuration: s.duration,
@@ -638,7 +638,6 @@ export function OpticalScanReticle() {
   useEffect(() => {
     if (reducedMotion) return;
     const onMove = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse') return;
       const nx = (e.clientX / window.innerWidth - 0.5) * 2;
       const ny = (e.clientY / window.innerHeight - 0.5) * 2;
       setCoords({ x: Number(nx.toFixed(2)), y: Number(ny.toFixed(2)) });
@@ -652,20 +651,20 @@ export function OpticalScanReticle() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute right-[8%] top-1/2 z-[5] hidden h-72 w-72 -translate-y-1/2 select-none lg:block"
+      className="pointer-events-none absolute right-3 top-20 z-[5] h-40 w-40 select-none opacity-45 sm:right-[8%] sm:top-1/2 sm:h-72 sm:w-72 sm:-translate-y-1/2 sm:opacity-100"
       style={{
-        transform: `translate3d(${coords.x * 18}px, calc(-50% + ${coords.y * 18}px), 0)`,
+        transform: `translate3d(${coords.x * 14}px, ${coords.y * 14}px, 0)`,
         transition: 'transform 240ms cubic-bezier(0.22, 1, 0.36, 1)',
       }}
     >
       <div className="animate-hud-spin absolute inset-0 rounded-full border border-dashed border-accent/25" />
-      <div className="animate-hud-spin-reverse absolute inset-5 rounded-full border border-accent/20" />
-      <div className="absolute inset-12 rounded-full border border-white/10" />
-      <div className="absolute left-1/2 top-0 h-3 w-[1px] -translate-x-1/2 bg-accent/60" />
-      <div className="absolute bottom-0 left-1/2 h-3 w-[1px] -translate-x-1/2 bg-accent/60" />
-      <div className="absolute left-0 top-1/2 h-[1px] w-3 -translate-y-1/2 bg-accent/60" />
-      <div className="absolute right-0 top-1/2 h-[1px] w-3 -translate-y-1/2 bg-accent/60" />
-      <div className="absolute -bottom-7 left-1/2 -translate-x-1/2 whitespace-nowrap font-bank text-[9px] tracking-[0.22em] text-accent/70">
+      <div className="animate-hud-spin-reverse absolute inset-4 rounded-full border border-accent/20 sm:inset-5" />
+      <div className="absolute inset-9 rounded-full border border-white/10 sm:inset-12" />
+      <div className="absolute left-1/2 top-0 h-2.5 w-[1px] -translate-x-1/2 bg-accent/60 sm:h-3" />
+      <div className="absolute bottom-0 left-1/2 h-2.5 w-[1px] -translate-x-1/2 bg-accent/60 sm:h-3" />
+      <div className="absolute left-0 top-1/2 h-[1px] w-2.5 -translate-y-1/2 bg-accent/60 sm:w-3" />
+      <div className="absolute right-0 top-1/2 h-[1px] w-2.5 -translate-y-1/2 bg-accent/60 sm:w-3" />
+      <div className="absolute -bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap font-bank text-[8px] tracking-[0.18em] text-accent/70 sm:-bottom-7 sm:text-[9px] sm:tracking-[0.22em]">
         OPTICAL // {coords.x >= 0 ? `+${coords.x}` : coords.x} ·{' '}
         {coords.y >= 0 ? `+${coords.y}` : coords.y}
       </div>
@@ -732,12 +731,12 @@ export function ThemeSwitcherPill({
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-2">
+    <div className="fixed bottom-4 right-4 z-40 flex flex-col items-end gap-2 sm:bottom-5 sm:right-5">
       {open && (
         <div
           role="dialog"
           aria-label="Theme and motion studio"
-          className="glass-panel w-64 rounded-2xl p-3.5 shadow-2xl"
+          className="glass-panel w-64 max-w-[calc(100vw-2rem)] rounded-2xl p-3.5 shadow-2xl"
         >
           <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">
             Accent Theme
@@ -807,13 +806,13 @@ export function ThemeSwitcherPill({
         onClick={() => setOpen((v) => !v)}
         aria-label="Toggle theme and motion switcher"
         title="Switch accent and motion theme"
-        className="glass-panel inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-medium text-slate-200 shadow-xl transition hover:border-accent/50 hover:text-white"
+        className="cinematic-btn glass-panel inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[11px] font-medium text-slate-200 shadow-xl transition hover:border-accent/50 hover:text-white sm:gap-2 sm:px-3.5 sm:text-xs"
       >
         <Palette className="h-3.5 w-3.5 text-accent" />
-        <span className="hidden capitalize sm:inline">{theme}</span>
-        <span className="hidden text-white/25 sm:inline">·</span>
-        <Sparkles className="hidden h-3 w-3 text-accent sm:inline" />
-        <span className="hidden capitalize sm:inline">{motionTheme}</span>
+        <span className="capitalize">{theme}</span>
+        <span className="text-white/25">·</span>
+        <Sparkles className="h-3 w-3 text-accent" />
+        <span className="capitalize">{vfxMode}</span>
       </button>
     </div>
   );
