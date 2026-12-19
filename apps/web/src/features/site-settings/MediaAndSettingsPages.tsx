@@ -238,11 +238,27 @@ export function SiteSettingsPage() {
   }, [query.data]);
 
   const save = useMutation({
-    mutationFn: () =>
-      apiRequest('/admin/site-settings', {
+    mutationFn: () => {
+      if (!form) throw new Error('Settings not loaded.');
+      return apiRequest('/admin/site-settings', {
         method: 'PUT',
-        body: form,
-      }),
+        body: {
+          siteTitle: form.siteTitle,
+          metaDescription: form.metaDescription,
+          canonicalBaseUrl: form.canonicalBaseUrl,
+          ogImageAssetId: form.ogImageAssetId || null,
+          accentTheme: form.accentTheme,
+          sections: form.sections.map((s, idx) => ({
+            key: s.key,
+            label: s.label,
+            visible: Boolean(s.visible),
+            sortOrder: idx,
+          })),
+          footerText: form.footerText,
+          contactFormEnabled: Boolean(form.contactFormEnabled),
+        },
+      });
+    },
     onSuccess: () => {
       setMsg('Site settings saved.');
       void qc.invalidateQueries({ queryKey: ['admin-site-settings'] });
