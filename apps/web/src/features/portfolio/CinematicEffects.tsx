@@ -1,0 +1,349 @@
+import type { AccentTheme } from '@portfolio/shared-types';
+import { Palette } from 'lucide-react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { useReducedMotion } from '../../shared/hooks/use-environment';
+
+export function useScrollProgress() {
+  const [progress, setProgress] = useState(0);
+  const [scrollY, setScrollY] = useState(0);
+
+  useEffect(() => {
+    let rafId = 0;
+    const update = () => {
+      rafId = 0;
+      const y = window.scrollY || window.pageYOffset || 0;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      setScrollY(y);
+      setProgress(docHeight > 0 ? Math.min(1, Math.max(0, y / docHeight)) : 0);
+    };
+    const onScroll = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(update);
+      }
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, []);
+
+  return { progress, scrollY };
+}
+
+export function ScrollProgressBeam({ progress }: { progress: number }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none fixed left-0 right-0 top-0 z-50 h-[2.5px] bg-white/5"
+    >
+      <div
+        className="h-full origin-left bg-accent shadow-[0_0_14px_rgb(var(--accent-rgb)/0.9)] transition-transform duration-75"
+        style={{ transform: `scaleX(${progress})` }}
+      />
+    </div>
+  );
+}
+
+export function CursorSpotlight() {
+  const reducedMotion = useReducedMotion();
+  const spotRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (reducedMotion) return;
+    let rafId = 0;
+    let targetX = -9999;
+    let targetY = -9999;
+
+    const render = () => {
+      rafId = 0;
+      if (spotRef.current) {
+        spotRef.current.style.transform = `translate3d(${targetX - 320}px, ${targetY - 320}px, 0)`;
+      }
+    };
+
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      targetX = e.clientX;
+      targetY = e.clientY;
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(render);
+      }
+    };
+
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [reducedMotion]);
+
+  if (reducedMotion) return null;
+
+  return (
+    <div
+      ref={spotRef}
+      aria-hidden="true"
+      className="pointer-events-none fixed left-0 top-0 z-10 hidden h-[640px] w-[640px] rounded-full opacity-25 blur-3xl transition-opacity duration-500 lg:block"
+      style={{
+        transform: 'translate3d(-9999px, -9999px, 0)',
+        background:
+          'radial-gradient(circle, rgb(var(--accent-rgb) / 0.24) 0%, rgb(var(--accent-rgb) / 0.06) 42%, transparent 72%)',
+      }}
+    />
+  );
+}
+
+export function Reveal({
+  children,
+  className = '',
+  delayMs = 0,
+  direction = 'up',
+}: {
+  children: ReactNode;
+  className?: string;
+  delayMs?: number;
+  direction?: 'up' | 'left' | 'right' | 'scale';
+}) {
+  const reducedMotion = useReducedMotion();
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(
+    () => reducedMotion || typeof IntersectionObserver === 'undefined',
+  );
+
+  useEffect(() => {
+    if (reducedMotion || typeof IntersectionObserver === 'undefined') {
+      setVisible(true);
+      return;
+    }
+    const el = ref.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setVisible(true);
+            observer.disconnect();
+            break;
+          }
+        }
+      },
+      { threshold: 0.12, rootMargin: '0px 0px -40px 0px' },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [reducedMotion]);
+
+  const hiddenTransform =
+    direction === 'left'
+      ? '-translate-x-8 opacity-0'
+      : direction === 'right'
+        ? 'translate-x-8 opacity-0'
+        : direction === 'scale'
+          ? 'scale-95 opacity-0'
+          : 'translate-y-7 opacity-0';
+
+  return (
+    <div
+      ref={ref}
+      style={{ transitionDelay: visible ? `${delayMs}ms` : '0ms' }}
+      className={`transition-all duration-700 ease-out will-change-transform ${
+        visible ? 'translate-x-0 translate-y-0 scale-100 opacity-100' : hiddenTransform
+      } ${className}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+export function TiltCard({
+  children,
+  className = '',
+  maxTilt = 6,
+}: {
+  children: ReactNode;
+  className?: string;
+  maxTilt?: number;
+}) {
+  const reducedMotion = useReducedMotion();
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [style, setStyle] = useState<{ transform: string; sheen: string }>({
+    transform: 'perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1,1,1)',
+    sheen: 'radial-gradient(circle at 50% 50%, rgba(255,255,255,0), transparent 60%)',
+  });
+
+  if (reducedMotion) {
+    return <div className={className}>{children}</div>;
+  }
+
+  const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'mouse' || !cardRef.current) return;
+    const rect = cardRef.current.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width;
+    const y = (e.clientY - rect.top) / rect.height;
+    const rotateY = (x - 0.5) * maxTilt * 2;
+    const rotateX = (0.5 - y) * maxTilt * 2;
+    setStyle({
+      transform: `perspective(1000px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) scale3d(1.01,1.01,1.01)`,
+      sheen: `radial-gradient(circle at ${(x * 100).toFixed(1)}% ${(y * 100).toFixed(1)}%, rgb(var(--accent-rgb) / 0.14), transparent 58%)`,
+    });
+  };
+
+  const onLeave = () => {
+    setStyle({
+      transform: 'perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1,1,1)',
+      sheen: 'radial-gradient(circle at 50% 50%, rgba(255,255,255,0), transparent 60%)',
+    });
+  };
+
+  return (
+    <div
+      ref={cardRef}
+      onPointerMove={onMove}
+      onPointerLeave={onLeave}
+      style={{ transform: style.transform }}
+      className={`relative transition-transform duration-200 ease-out will-change-transform ${className}`}
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-10 rounded-[inherit] transition-opacity duration-300"
+        style={{ background: style.sheen }}
+      />
+      {children}
+    </div>
+  );
+}
+
+export function SectionRail({
+  sections,
+}: {
+  sections: Array<{ key: string; label: string }>;
+}) {
+  const [activeKey, setActiveKey] = useState<string>(sections[0]?.key ?? 'top');
+
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined' || sections.length === 0) return;
+    const elements = sections
+      .map((s) => document.getElementById(s.key === 'hero' ? 'top' : s.key))
+      .filter((el): el is HTMLElement => Boolean(el));
+
+    if (elements.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            const id = entry.target.id === 'top' ? 'hero' : entry.target.id;
+            setActiveKey(id);
+          }
+        }
+      },
+      { rootMargin: '-38% 0px -48% 0px', threshold: 0 },
+    );
+
+    for (const el of elements) observer.observe(el);
+    return () => observer.disconnect();
+  }, [sections]);
+
+  if (sections.length < 2) return null;
+
+  return (
+    <nav
+      aria-label="Section progress"
+      className="fixed right-5 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end gap-2.5 xl:flex"
+    >
+      {sections.map((s) => {
+        const isActive = activeKey === s.key;
+        const href = s.key === 'hero' ? '#top' : `#${s.key}`;
+        return (
+          <a
+            key={s.key}
+            href={href}
+            aria-label={`Jump to ${s.label}`}
+            className="group flex items-center gap-2.5 py-0.5"
+          >
+            <span
+              className={`rounded-md bg-surface/90 px-2 py-0.5 font-mono text-[10px] tracking-wider transition-all duration-200 ${
+                isActive
+                  ? 'translate-x-0 text-accent opacity-100'
+                  : 'pointer-events-none translate-x-2 text-slate-400 opacity-0 group-hover:translate-x-0 group-hover:opacity-100'
+              }`}
+            >
+              {s.label}
+            </span>
+            <span
+              className={`block rounded-full transition-all duration-300 ${
+                isActive
+                  ? 'h-3 w-3 bg-accent shadow-[0_0_12px_rgb(var(--accent-rgb))]'
+                  : 'h-2 w-2 bg-white/25 group-hover:scale-125 group-hover:bg-white/60'
+              }`}
+            />
+          </a>
+        );
+      })}
+    </nav>
+  );
+}
+
+const ACCENT_THEMES: Array<{ id: AccentTheme; label: string; dot: string }> = [
+  { id: 'cyan', label: 'Cyan', dot: 'bg-sky-400' },
+  { id: 'blue', label: 'Blue', dot: 'bg-blue-400' },
+  { id: 'violet', label: 'Violet', dot: 'bg-violet-400' },
+  { id: 'emerald', label: 'Emerald', dot: 'bg-emerald-400' },
+];
+
+export function ThemeSwitcherPill({
+  theme,
+  onChange,
+}: {
+  theme: AccentTheme;
+  onChange: (next: AccentTheme) => void;
+}) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div className="fixed bottom-5 right-5 z-40 flex items-center gap-2">
+      {open && (
+        <div
+          role="group"
+          aria-label="Choose accent theme"
+          className="glass-panel flex items-center gap-1.5 rounded-full px-2.5 py-1.5 shadow-xl"
+        >
+          {ACCENT_THEMES.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                onChange(item.id);
+                setOpen(false);
+              }}
+              aria-label={`${item.label} theme`}
+              title={item.label}
+              className={`flex h-6 w-6 items-center justify-center rounded-full transition ${
+                theme === item.id
+                  ? 'ring-2 ring-white ring-offset-2 ring-offset-canvas'
+                  : 'opacity-70 hover:scale-110 hover:opacity-100'
+              }`}
+            >
+              <span className={`h-3.5 w-3.5 rounded-full ${item.dot}`} />
+            </button>
+          ))}
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-label="Toggle theme switcher"
+        title="Switch accent theme"
+        className="glass-panel inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-medium text-slate-200 shadow-xl transition hover:border-accent/50 hover:text-white"
+      >
+        <Palette className="h-3.5 w-3.5 text-accent" />
+        <span className="hidden sm:inline capitalize">{theme}</span>
+      </button>
+    </div>
+  );
+}

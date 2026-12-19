@@ -1,4 +1,4 @@
-import type { PublicPortfolioPayloadDto } from '@portfolio/shared-types';
+import type { AccentTheme, PublicPortfolioPayloadDto } from '@portfolio/shared-types';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   ArrowRight,
@@ -26,6 +26,15 @@ import { ApiClientError, apiRequest } from '../../shared/api/http-client';
 import { SafeMarkdown } from '../../shared/components/SafeMarkdown';
 import { SceneErrorBoundary } from '../../shared/components/ui-primitives';
 import { canUseWebGL, useReducedMotion } from '../../shared/hooks/use-environment';
+import {
+  CursorSpotlight,
+  Reveal,
+  ScrollProgressBeam,
+  SectionRail,
+  ThemeSwitcherPill,
+  TiltCard,
+  useScrollProgress,
+} from './CinematicEffects';
 
 const ThreeUiHeroScene = lazy(() => import('./ThreeUiHeroScene'));
 
@@ -38,7 +47,7 @@ function StaticHeroFallback({ imageUrl }: { imageUrl?: string | null }) {
       <img
         src={imageUrl || '/hero-visual.jpg'}
         alt=""
-        className="h-full w-full object-cover object-right opacity-55"
+        className="animate-ken-burns h-full w-full object-cover object-right opacity-55"
       />
       <div className="absolute inset-0 bg-gradient-to-r from-canvas via-canvas/75 to-transparent" />
       <div className="absolute inset-0 bg-gradient-to-t from-canvas via-transparent to-canvas/60" />
@@ -186,19 +195,25 @@ export function PortfolioView({
   const reducedMotion = useReducedMotion();
   const [webglReady, setWebglReady] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeAccent, setActiveAccent] = useState<AccentTheme>(siteSettings.accentTheme || 'cyan');
+  const { progress: scrollProgress, scrollY } = useScrollProgress();
+
+  useEffect(() => {
+    setActiveAccent(siteSettings.accentTheme || 'cyan');
+  }, [siteSettings.accentTheme]);
 
   useEffect(() => {
     setWebglReady(!reducedMotion && canUseWebGL());
   }, [reducedMotion]);
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-accent', siteSettings.accentTheme || 'cyan');
+    document.documentElement.setAttribute('data-accent', activeAccent);
     document.title = siteSettings.siteTitle || 'Developer Portfolio';
     const metaDesc = document.querySelector('meta[name="description"]');
     if (metaDesc && siteSettings.metaDescription) {
       metaDesc.setAttribute('content', siteSettings.metaDescription);
     }
-  }, [siteSettings]);
+  }, [siteSettings, activeAccent]);
 
   const orderedSections = useMemo(
     () =>
@@ -272,64 +287,112 @@ export function PortfolioView({
           <section
             key="hero"
             id="top"
-            className="relative flex min-h-[82vh] items-center overflow-hidden border-b border-white/5 px-6 py-28"
+            className="relative flex min-h-[88vh] items-center overflow-hidden border-b border-white/5 px-6 py-28"
           >
-            {profile.heroImage ? (
-              <StaticHeroFallback imageUrl={profile.heroImage.url} />
-            ) : webglReady ? (
-              <SceneErrorBoundary fallback={<StaticHeroFallback />}>
-                <Suspense fallback={<StaticHeroFallback />}>
-                  <ThreeUiHeroScene accentTheme={siteSettings.accentTheme} />
-                </Suspense>
-              </SceneErrorBoundary>
-            ) : (
-              <StaticHeroFallback />
-            )}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 will-change-transform"
+              style={
+                reducedMotion
+                  ? undefined
+                  : {
+                      transform: `translate3d(0, ${Math.min(scrollY * 0.16, 80)}px, 0)`,
+                      opacity: Math.max(0.25, 1 - scrollY / 900),
+                    }
+              }
+            >
+              {profile.heroImage ? (
+                <>
+                  <StaticHeroFallback imageUrl={profile.heroImage.url} />
+                  {webglReady && (
+                    <SceneErrorBoundary fallback={null}>
+                      <Suspense fallback={null}>
+                        <ThreeUiHeroScene accentTheme={activeAccent} overlay />
+                      </Suspense>
+                    </SceneErrorBoundary>
+                  )}
+                </>
+              ) : webglReady ? (
+                <SceneErrorBoundary fallback={<StaticHeroFallback />}>
+                  <Suspense fallback={<StaticHeroFallback />}>
+                    <ThreeUiHeroScene accentTheme={activeAccent} />
+                  </Suspense>
+                </SceneErrorBoundary>
+              ) : (
+                <StaticHeroFallback />
+              )}
+            </div>
 
             <div className="relative z-10 mx-auto w-full max-w-5xl">
               <div className="max-w-3xl">
                 {profile.location && (
-                  <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-surface/70 px-3.5 py-1.5 font-mono text-xs text-slate-300 backdrop-blur">
-                    <MapPin className="h-3.5 w-3.5 text-accent" />
-                    <span>{profile.location}</span>
-                  </div>
+                  <Reveal delayMs={40}>
+                    <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-surface/70 px-3.5 py-1.5 font-mono text-xs text-slate-300 backdrop-blur">
+                      <MapPin className="h-3.5 w-3.5 text-accent" />
+                      <span>{profile.location}</span>
+                    </div>
+                  </Reveal>
                 )}
-                <h1 className="font-display text-5xl font-bold tracking-tight text-white sm:text-7xl">
-                  {profile.fullName}
-                </h1>
+                <Reveal delayMs={100}>
+                  <h1 className="cinematic-headline font-display text-5xl font-bold tracking-tight sm:text-7xl">
+                    {profile.fullName}
+                  </h1>
+                </Reveal>
                 {profile.headline && (
-                  <p className="mt-5 font-display text-xl font-medium text-accent sm:text-2xl">
-                    {profile.headline}
-                  </p>
+                  <Reveal delayMs={180}>
+                    <p className="mt-5 font-display text-xl font-medium text-accent sm:text-2xl">
+                      {profile.headline}
+                    </p>
+                  </Reveal>
                 )}
                 {profile.availabilityText && (
-                  <p className="mt-4 inline-flex items-center gap-2 text-sm text-slate-300">
-                    <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                    {profile.availabilityText}
-                  </p>
+                  <Reveal delayMs={240}>
+                    <p className="mt-4 inline-flex items-center gap-2 text-sm text-slate-300">
+                      <span className="relative flex h-2.5 w-2.5">
+                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                        <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400" />
+                      </span>
+                      {profile.availabilityText}
+                    </p>
+                  </Reveal>
                 )}
-                <div className="mt-9 flex flex-wrap items-center gap-4">
-                  {projects.length > 0 && (
-                    <a
-                      href="#projects"
-                      className="inline-flex items-center gap-2 rounded-xl bg-accent px-6 py-3 text-sm font-semibold text-slate-950 transition hover:opacity-90"
-                    >
-                      View Projects
-                      <ArrowRight className="h-4 w-4" />
-                    </a>
-                  )}
-                  {profile.hasResume && profile.resumeUrl && (
-                    <a
-                      href={profile.resumeUrl}
-                      className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-surface/60 px-6 py-3 text-sm font-medium text-white backdrop-blur transition hover:border-white/30 hover:bg-white/10"
-                    >
-                      <Download className="h-4 w-4" />
-                      Download Resume
-                    </a>
-                  )}
-                </div>
+                <Reveal delayMs={300}>
+                  <div className="mt-9 flex flex-wrap items-center gap-4">
+                    {projects.length > 0 && (
+                      <a
+                        href="#projects"
+                        className="group inline-flex items-center gap-2 rounded-xl bg-accent px-6 py-3 text-sm font-semibold text-slate-950 shadow-[0_0_28px_-6px_rgb(var(--accent-rgb)/0.65)] transition hover:scale-[1.02] hover:opacity-95"
+                      >
+                        View Projects
+                        <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                      </a>
+                    )}
+                    {profile.hasResume && profile.resumeUrl && (
+                      <a
+                        href={profile.resumeUrl}
+                        className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-surface/65 px-6 py-3 text-sm font-medium text-white backdrop-blur transition hover:border-accent/50 hover:bg-white/10"
+                      >
+                        <Download className="h-4 w-4" />
+                        Download Resume
+                      </a>
+                    )}
+                  </div>
+                </Reveal>
               </div>
             </div>
+
+            {!reducedMotion && (
+              <a
+                href={`#${navLinks[0]?.key ?? 'about'}`}
+                aria-label="Scroll to explore"
+                className="absolute bottom-6 left-1/2 z-10 flex -translate-x-1/2 flex-col items-center gap-2 text-[10px] font-mono uppercase tracking-[0.25em] text-slate-400 transition hover:text-accent"
+              >
+                <span>Scroll</span>
+                <span className="relative h-7 w-[1.5px] overflow-hidden rounded-full bg-white/15">
+                  <span className="animate-scroll-cue absolute inset-x-0 top-0 h-3.5 rounded-full bg-accent" />
+                </span>
+              </a>
+            )}
           </section>
         );
 
@@ -338,7 +401,7 @@ export function PortfolioView({
         return (
           <section key="about" id="about" className="mx-auto max-w-5xl px-6 py-24">
             <div className="grid gap-10 md:grid-cols-[1fr_auto] md:items-start">
-              <div>
+              <Reveal direction="left">
                 <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
                   {num} / About
                 </p>
@@ -346,14 +409,24 @@ export function PortfolioView({
                 <div className="mt-6">
                   <SafeMarkdown content={profile.professionalSummary} />
                 </div>
-              </div>
+              </Reveal>
               {profile.profilePhoto && (
-                <img
-                  src={profile.profilePhoto.url}
-                  alt={profile.profilePhoto.altText || profile.fullName}
-                  loading="lazy"
-                  className="h-44 w-44 rounded-2xl border border-white/10 object-cover shadow-xl"
-                />
+                <Reveal direction="scale" delayMs={120}>
+                  <TiltCard maxTilt={8} className="rounded-2xl">
+                    <div className="group relative rounded-2xl border border-white/10 bg-surface/60 p-1.5 shadow-2xl">
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -inset-1 -z-10 rounded-2xl bg-accent/20 opacity-40 blur-xl transition duration-500 group-hover:opacity-75"
+                      />
+                      <img
+                        src={profile.profilePhoto.url}
+                        alt={profile.profilePhoto.altText || profile.fullName}
+                        loading="lazy"
+                        className="h-48 w-48 rounded-xl object-cover"
+                      />
+                    </div>
+                  </TiltCard>
+                </Reveal>
               )}
             </div>
           </section>
@@ -364,36 +437,37 @@ export function PortfolioView({
         return (
           <section key="skills" id="skills" className="border-t border-white/5 bg-surface/30">
             <div className="mx-auto max-w-5xl px-6 py-24">
-              <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
-                {num} / Skills
-              </p>
-              <h2 className="mt-3 font-display text-3xl font-bold text-white">Technical Stack</h2>
+              <Reveal>
+                <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
+                  {num} / Skills
+                </p>
+                <h2 className="mt-3 font-display text-3xl font-bold text-white">Technical Stack</h2>
+              </Reveal>
               <div className="mt-10 grid gap-6 md:grid-cols-2">
-                {skillCategories.map(([category, items]) => (
-                  <div
-                    key={category}
-                    className="rounded-2xl border border-white/8 bg-surface/70 p-6"
-                  >
-                    <div className="mb-4 flex items-center gap-2 text-sm font-semibold text-white">
-                      <Code2 className="h-4 w-4 text-accent" />
-                      {category}
+                {skillCategories.map(([category, items], catIdx) => (
+                  <Reveal key={category} delayMs={catIdx * 90}>
+                    <div className="cinematic-card-glow h-full rounded-2xl border border-white/8 bg-surface/70 p-6">
+                      <div className="mb-4 flex items-center gap-2 text-sm font-semibold text-white">
+                        <Code2 className="h-4 w-4 text-accent" />
+                        {category}
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {items.map((skill) => (
+                          <span
+                            key={skill.id}
+                            className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-canvas px-3 py-1.5 text-xs text-slate-200 transition hover:border-accent/40 hover:text-white"
+                          >
+                            <span className="font-medium">{skill.name}</span>
+                            {skill.proficiencyLabel && (
+                              <span className="rounded bg-accent-soft px-1.5 py-0.5 font-mono text-[10px] text-accent">
+                                {skill.proficiencyLabel}
+                              </span>
+                            )}
+                          </span>
+                        ))}
+                      </div>
                     </div>
-                    <div className="flex flex-wrap gap-2">
-                      {items.map((skill) => (
-                        <span
-                          key={skill.id}
-                          className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-canvas px-3 py-1.5 text-xs text-slate-200"
-                        >
-                          <span className="font-medium">{skill.name}</span>
-                          {skill.proficiencyLabel && (
-                            <span className="rounded bg-accent-soft px-1.5 py-0.5 font-mono text-[10px] text-accent">
-                              {skill.proficiencyLabel}
-                            </span>
-                          )}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
+                  </Reveal>
                 ))}
               </div>
             </div>
@@ -405,20 +479,20 @@ export function PortfolioView({
         return (
           <section key="experience" id="experience" className="border-t border-white/5">
             <div className="mx-auto max-w-5xl px-6 py-24">
-              <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
-                {num} / Experience
-              </p>
-              <h2 className="mt-3 font-display text-3xl font-bold text-white">Work History</h2>
-              <div className="mt-10 space-y-6 border-l border-white/10 pl-6">
-                {experiences.map((exp) => (
-                  <article
-                    key={exp.id}
-                    className="relative rounded-2xl border border-white/8 bg-surface/60 p-6"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="absolute -left-[31px] top-7 h-3 w-3 rounded-full border-2 border-canvas bg-accent"
-                    />
+              <Reveal>
+                <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
+                  {num} / Experience
+                </p>
+                <h2 className="mt-3 font-display text-3xl font-bold text-white">Work History</h2>
+              </Reveal>
+              <div className="mt-10 space-y-6 border-l border-accent/25 pl-6">
+                {experiences.map((exp, expIdx) => (
+                  <Reveal key={exp.id} delayMs={expIdx * 100}>
+                    <article className="cinematic-card-glow relative rounded-2xl border border-white/8 bg-surface/60 p-6">
+                      <span
+                        aria-hidden="true"
+                        className="absolute -left-[31px] top-7 h-3 w-3 rounded-full border-2 border-canvas bg-accent shadow-[0_0_12px_rgb(var(--accent-rgb))]"
+                      />
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
                         <h3 className="font-display text-lg font-semibold text-white">
@@ -461,6 +535,7 @@ export function PortfolioView({
                       </div>
                     )}
                   </article>
+                </Reveal>
                 ))}
               </div>
             </div>
@@ -472,24 +547,31 @@ export function PortfolioView({
         return (
           <section key="projects" id="projects" className="border-t border-white/5 bg-surface/30">
             <div className="mx-auto max-w-5xl px-6 py-24">
-              <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
-                {num} / Projects
-              </p>
-              <h2 className="mt-3 font-display text-3xl font-bold text-white">Selected Work</h2>
+              <Reveal>
+                <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
+                  {num} / Projects
+                </p>
+                <h2 className="mt-3 font-display text-3xl font-bold text-white">Selected Work</h2>
+              </Reveal>
               <div className="mt-10 grid gap-6 md:grid-cols-2">
-                {projects.map((project) => (
-                  <article
-                    key={project.id}
-                    className="group flex flex-col overflow-hidden rounded-2xl border border-white/8 bg-surface transition hover:border-accent/40"
-                  >
-                    {project.coverImage ? (
-                      <img
-                        src={project.coverImage.url}
-                        alt={project.coverImage.altText || project.title}
-                        loading="lazy"
-                        className="h-48 w-full object-cover transition duration-500 group-hover:scale-[1.02]"
-                      />
-                    ) : (
+                {projects.map((project, projIdx) => (
+                  <Reveal key={project.id} delayMs={projIdx * 100}>
+                    <TiltCard maxTilt={5} className="h-full rounded-2xl">
+                      <article className="cinematic-card-glow group flex h-full flex-col overflow-hidden rounded-2xl border border-white/8 bg-surface">
+                        {project.coverImage ? (
+                          <div className="relative overflow-hidden">
+                            <img
+                              src={project.coverImage.url}
+                              alt={project.coverImage.altText || project.title}
+                              loading="lazy"
+                              className="h-52 w-full object-cover transition duration-700 group-hover:scale-105"
+                            />
+                            <div
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-surface via-transparent to-transparent opacity-60"
+                            />
+                          </div>
+                        ) : (
                       <div className="hero-static-grid flex h-36 items-center justify-center border-b border-white/5">
                         <span className="font-display text-2xl font-bold tracking-tight text-white/40">
                           {project.title}
@@ -556,6 +638,8 @@ export function PortfolioView({
                       </div>
                     </div>
                   </article>
+                </TiltCard>
+              </Reveal>
                 ))}
               </div>
             </div>
@@ -567,40 +651,41 @@ export function PortfolioView({
         return (
           <section key="interests" id="interests" className="border-t border-white/5">
             <div className="mx-auto max-w-5xl px-6 py-24">
-              <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
-                {num} / Engineering Interests
-              </p>
-              <h2 className="mt-3 font-display text-3xl font-bold text-white">Focus Areas</h2>
+              <Reveal>
+                <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
+                  {num} / Engineering Interests
+                </p>
+                <h2 className="mt-3 font-display text-3xl font-bold text-white">Focus Areas</h2>
+              </Reveal>
               <div className="mt-10 grid gap-6 md:grid-cols-2">
-                {profile.engineeringInterests.map((item) => (
-                  <div
-                    key={item.title}
-                    className="rounded-2xl border border-white/8 bg-surface/60 p-6"
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <Cpu className="h-4 w-4 text-accent" />
-                      <h3 className="font-display text-lg font-semibold text-white">
-                        {item.title}
-                      </h3>
-                    </div>
-                    {item.description && (
-                      <p className="mt-3 text-sm leading-relaxed text-slate-300">
-                        {item.description}
-                      </p>
-                    )}
-                    {item.tags.length > 0 && (
-                      <div className="mt-4 flex flex-wrap gap-2">
-                        {item.tags.map((tag) => (
-                          <span
-                            key={tag}
-                            className="rounded-md bg-accent-soft px-2.5 py-1 font-mono text-[11px] text-accent"
-                          >
-                            {tag}
-                          </span>
-                        ))}
+                {profile.engineeringInterests.map((item, idx) => (
+                  <Reveal key={item.title} delayMs={idx * 90}>
+                    <div className="cinematic-card-glow h-full rounded-2xl border border-white/8 bg-surface/60 p-6">
+                      <div className="flex items-center gap-2.5">
+                        <Cpu className="h-4 w-4 text-accent" />
+                        <h3 className="font-display text-lg font-semibold text-white">
+                          {item.title}
+                        </h3>
                       </div>
-                    )}
-                  </div>
+                      {item.description && (
+                        <p className="mt-3 text-sm leading-relaxed text-slate-300">
+                          {item.description}
+                        </p>
+                      )}
+                      {item.tags.length > 0 && (
+                        <div className="mt-4 flex flex-wrap gap-2">
+                          {item.tags.map((tag) => (
+                            <span
+                              key={tag}
+                              className="rounded-md bg-accent-soft px-2.5 py-1 font-mono text-[11px] text-accent"
+                            >
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </Reveal>
                 ))}
               </div>
             </div>
@@ -612,30 +697,34 @@ export function PortfolioView({
         return (
           <section key="education" id="education" className="border-t border-white/5 bg-surface/30">
             <div className="mx-auto max-w-5xl px-6 py-24">
-              <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
-                {num} / Education
-              </p>
-              <h2 className="mt-3 font-display text-3xl font-bold text-white">
-                Academic Background
-              </h2>
+              <Reveal>
+                <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
+                  {num} / Education
+                </p>
+                <h2 className="mt-3 font-display text-3xl font-bold text-white">
+                  Academic Background
+                </h2>
+              </Reveal>
               <div className="mt-8 grid gap-5 md:grid-cols-2">
-                {education.map((edu) => (
-                  <div key={edu.id} className="rounded-2xl border border-white/8 bg-surface p-6">
-                    <GraduationCap className="h-5 w-5 text-accent" />
-                    <h3 className="mt-3 font-display text-lg font-semibold text-white">
-                      {edu.qualification}
-                    </h3>
-                    <p className="text-sm text-slate-300">
-                      {edu.institution}
-                      {edu.fieldOfStudy ? ` · ${edu.fieldOfStudy}` : ''}
-                    </p>
-                    {(edu.startDate || edu.endDate) && (
-                      <p className="mt-2 font-mono text-xs text-slate-400">
-                        {edu.startDate ?? ''} — {edu.endDate ?? ''}
+                {education.map((edu, idx) => (
+                  <Reveal key={edu.id} delayMs={idx * 90}>
+                    <div className="cinematic-card-glow h-full rounded-2xl border border-white/8 bg-surface p-6">
+                      <GraduationCap className="h-5 w-5 text-accent" />
+                      <h3 className="mt-3 font-display text-lg font-semibold text-white">
+                        {edu.qualification}
+                      </h3>
+                      <p className="text-sm text-slate-300">
+                        {edu.institution}
+                        {edu.fieldOfStudy ? ` · ${edu.fieldOfStudy}` : ''}
                       </p>
-                    )}
-                    {edu.details && <p className="mt-3 text-sm text-slate-300">{edu.details}</p>}
-                  </div>
+                      {(edu.startDate || edu.endDate) && (
+                        <p className="mt-2 font-mono text-xs text-slate-400">
+                          {edu.startDate ?? ''} — {edu.endDate ?? ''}
+                        </p>
+                      )}
+                      {edu.details && <p className="mt-3 text-sm text-slate-300">{edu.details}</p>}
+                    </div>
+                  </Reveal>
                 ))}
               </div>
             </div>
@@ -647,41 +736,45 @@ export function PortfolioView({
         return (
           <section key="certifications" id="certifications" className="border-t border-white/5">
             <div className="mx-auto max-w-5xl px-6 py-24">
-              <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
-                {num} / Certifications
-              </p>
-              <h2 className="mt-3 font-display text-3xl font-bold text-white">
-                Certifications & Achievements
-              </h2>
+              <Reveal>
+                <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
+                  {num} / Certifications
+                </p>
+                <h2 className="mt-3 font-display text-3xl font-bold text-white">
+                  Certifications & Achievements
+                </h2>
+              </Reveal>
               <div className="mt-8 grid gap-5 md:grid-cols-2">
-                {certifications.map((cert) => (
-                  <div key={cert.id} className="rounded-2xl border border-white/8 bg-surface p-6">
-                    <Award className="h-5 w-5 text-accent" />
-                    <h3 className="mt-3 font-display text-lg font-semibold text-white">
-                      {cert.name}
-                    </h3>
-                    <p className="text-sm text-slate-300">{cert.issuer}</p>
-                    {cert.issueDate && (
-                      <p className="mt-1 font-mono text-xs text-slate-400">
-                        Issued {cert.issueDate}
-                      </p>
-                    )}
-                    {cert.credentialId && (
-                      <p className="mt-2 font-mono text-xs text-slate-400">
-                        ID: {cert.credentialId}
-                      </p>
-                    )}
-                    {cert.credentialUrl && (
-                      <a
-                        href={cert.credentialUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline"
-                      >
-                        Verify Credential <ExternalLink className="h-3.5 w-3.5" />
-                      </a>
-                    )}
-                  </div>
+                {certifications.map((cert, idx) => (
+                  <Reveal key={cert.id} delayMs={idx * 90}>
+                    <div className="cinematic-card-glow h-full rounded-2xl border border-white/8 bg-surface p-6">
+                      <Award className="h-5 w-5 text-accent" />
+                      <h3 className="mt-3 font-display text-lg font-semibold text-white">
+                        {cert.name}
+                      </h3>
+                      <p className="text-sm text-slate-300">{cert.issuer}</p>
+                      {cert.issueDate && (
+                        <p className="mt-1 font-mono text-xs text-slate-400">
+                          Issued {cert.issueDate}
+                        </p>
+                      )}
+                      {cert.credentialId && (
+                        <p className="mt-2 font-mono text-xs text-slate-400">
+                          ID: {cert.credentialId}
+                        </p>
+                      )}
+                      {cert.credentialUrl && (
+                        <a
+                          href={cert.credentialUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline"
+                        >
+                          Verify Credential <ExternalLink className="h-3.5 w-3.5" />
+                        </a>
+                      )}
+                    </div>
+                  </Reveal>
                 ))}
               </div>
             </div>
@@ -751,7 +844,17 @@ export function PortfolioView({
   let visibleCounter = 0;
 
   return (
-    <div className="min-h-screen bg-canvas text-slate-100">
+    <div className="relative min-h-screen bg-canvas text-slate-100">
+      <ScrollProgressBeam progress={scrollProgress} />
+      <CursorSpotlight />
+      <SectionRail
+        sections={[
+          { key: 'hero', label: 'Top' },
+          ...navLinks.map((s) => ({ key: s.key, label: s.label })),
+        ]}
+      />
+      <ThemeSwitcherPill theme={activeAccent} onChange={setActiveAccent} />
+
       {isPreview && (
         <div className="sticky top-0 z-50 bg-amber-500 px-4 py-2 text-center text-xs font-semibold text-slate-950">
           Preview Mode — Includes unpublished draft items. Visitors only see published content.
