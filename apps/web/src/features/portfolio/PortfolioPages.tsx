@@ -22,11 +22,34 @@ export function PublicPortfolioPage() {
 
   if (isError || !data) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-canvas px-6 text-center">
-        <h1 className="font-display text-2xl font-bold text-white">Unable to load portfolio</h1>
-        <p className="mt-2 text-sm text-slate-400">
-          Please check that the API service is running and try again.
-        </p>
+      <div className="hero-static-grid flex min-h-screen flex-col items-center justify-center bg-canvas px-6 text-center">
+        <div className="glass-panel max-w-lg rounded-2xl p-8 shadow-2xl">
+          <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
+            Portfolio Status
+          </p>
+          <h1 className="mt-3 font-display text-2xl font-bold text-white">
+            Connecting to portfolio API
+          </h1>
+          <p className="mt-3 text-sm leading-relaxed text-slate-300">
+            The frontend is live, and all profile content loads dynamically from the database. The
+            backend API is currently waking up or awaiting initial connection.
+          </p>
+          <div className="mt-6 flex items-center justify-center gap-4">
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-slate-950 transition hover:opacity-90"
+            >
+              Retry
+            </button>
+            <Link
+              to="/admin/login"
+              className="rounded-lg border border-white/15 px-4 py-2 text-sm font-medium text-slate-200 transition hover:bg-white/5"
+            >
+              Owner Login
+            </Link>
+          </div>
+        </div>
       </div>
     );
   }
