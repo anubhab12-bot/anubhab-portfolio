@@ -360,14 +360,14 @@ export function PortfolioView({
               <div className="max-w-3xl">
                 {profile.location && (
                   <Reveal delayMs={40}>
-                    <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-surface/70 px-3.5 py-1.5 font-mono text-xs text-slate-300 backdrop-blur">
+                    <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-surface/70 px-3.5 py-1.5 font-bank text-[10px] uppercase tracking-[0.2em] text-slate-300 backdrop-blur">
                       <MapPin className="h-3.5 w-3.5 text-accent" />
                       <span>{profile.location}</span>
                     </div>
                   </Reveal>
                 )}
                 <Reveal delayMs={100}>
-                  <h1 className="font-display text-5xl font-bold tracking-tight sm:text-7xl">
+                  <h1 className="font-trajan text-4xl font-bold uppercase tracking-[0.06em] sm:text-6xl lg:text-7xl">
                     <KineticText
                       text={profile.fullName}
                       wordClassName="cinematic-headline"
@@ -378,7 +378,7 @@ export function PortfolioView({
                 </Reveal>
                 {profile.headline && (
                   <Reveal delayMs={180}>
-                    <p className="mt-5 font-display text-xl font-medium text-accent sm:text-2xl">
+                    <p className="mt-5 font-futura text-xl font-semibold tracking-wide text-accent sm:text-2xl">
                       <KineticText text={profile.headline} baseDelayMs={220} staggerMs={35} />
                     </p>
                   </Reveal>
@@ -399,7 +399,7 @@ export function PortfolioView({
                     {projects.length > 0 && (
                       <a
                         href="#projects"
-                        className="cinematic-btn group inline-flex items-center gap-2 rounded-xl bg-accent px-6 py-3 text-sm font-semibold text-slate-950 shadow-[0_0_28px_-6px_rgb(var(--accent-rgb)/0.65)] hover:scale-[1.03] hover:opacity-95"
+                        className="cinematic-btn group inline-flex items-center gap-2 rounded-xl bg-accent px-6 py-3 font-futura text-sm font-bold uppercase tracking-[0.08em] text-slate-950 shadow-[0_0_28px_-6px_rgb(var(--accent-rgb)/0.65)] hover:scale-[1.03] hover:opacity-95"
                       >
                         View Projects
                         <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
@@ -440,10 +440,12 @@ export function PortfolioView({
           <section key="about" id="about" className="mx-auto max-w-5xl px-6 py-24">
             <div className="grid gap-10 md:grid-cols-[1fr_auto] md:items-start">
               <Reveal direction="left">
-                <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
+                <p className="font-bank text-[11px] uppercase tracking-[0.26em] text-accent">
                   {num} / About
                 </p>
-                <h2 className="mt-3 font-display text-3xl font-bold text-white">Background</h2>
+                <h2 className="mt-3 font-futura text-3xl font-bold uppercase tracking-[0.04em] text-white sm:text-4xl">
+                  Background
+                </h2>
                 <div className="mt-6">
                   <SafeMarkdown content={profile.professionalSummary} />
                 </div>
@@ -469,7 +471,7 @@ export function PortfolioView({
                         />
                         <span
                           aria-hidden="true"
-                          className="pointer-events-none absolute bottom-2 left-2 rounded bg-canvas/80 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.2em] text-accent opacity-0 backdrop-blur transition-opacity duration-300 group-hover:opacity-100"
+                          className="pointer-events-none absolute bottom-2 left-2 rounded bg-canvas/80 px-1.5 py-0.5 font-bank text-[9px] uppercase tracking-[0.2em] text-accent opacity-0 backdrop-blur transition-opacity duration-300 group-hover:opacity-100"
                         >
                           SCAN // ACTIVE
                         </span>
@@ -488,10 +490,12 @@ export function PortfolioView({
           <section key="skills" id="skills" className="border-t border-white/5 bg-surface/30">
             <div className="mx-auto max-w-5xl px-6 py-24">
               <Reveal>
-                <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
+                <p className="font-bank text-[11px] uppercase tracking-[0.26em] text-accent">
                   {num} / Skills
                 </p>
-                <h2 className="mt-3 font-display text-3xl font-bold text-white">Technical Stack</h2>
+                <h2 className="mt-3 font-futura text-3xl font-bold uppercase tracking-[0.04em] text-white sm:text-4xl">
+                  Technical Stack
+                </h2>
               </Reveal>
               <div className="mt-10 grid gap-6 md:grid-cols-2">
                 {skillCategories.map(([category, items], catIdx) => (
@@ -530,10 +534,12 @@ export function PortfolioView({
           <section key="experience" id="experience" className="border-t border-white/5">
             <div className="mx-auto max-w-5xl px-6 py-24">
               <Reveal>
-                <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
+                <p className="font-bank text-[11px] uppercase tracking-[0.26em] text-accent">
                   {num} / Experience
                 </p>
-                <h2 className="mt-3 font-display text-3xl font-bold text-white">Work History</h2>
+                <h2 className="mt-3 font-futura text-3xl font-bold uppercase tracking-[0.04em] text-white sm:text-4xl">
+                  Work History
+                </h2>
               </Reveal>
               <div className="mt-10 space-y-6 border-l border-accent/25 pl-6">
                 {experiences.map((exp, expIdx) => (
@@ -598,10 +604,12 @@ export function PortfolioView({
           <section key="projects" id="projects" className="border-t border-white/5 bg-surface/30">
             <div className="mx-auto max-w-5xl px-6 py-24">
               <Reveal>
-                <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
+                <p className="font-bank text-[11px] uppercase tracking-[0.26em] text-accent">
                   {num} / Projects
                 </p>
-                <h2 className="mt-3 font-display text-3xl font-bold text-white">Selected Work</h2>
+                <h2 className="mt-3 font-futura text-3xl font-bold uppercase tracking-[0.04em] text-white sm:text-4xl">
+                  Selected Work
+                </h2>
               </Reveal>
               <div className="mt-10 grid gap-6 md:grid-cols-2">
                 {projects.map((project, projIdx) => (
@@ -630,11 +638,11 @@ export function PortfolioView({
                     )}
                     <div className="flex flex-1 flex-col p-6">
                       <div className="flex items-start justify-between gap-3">
-                        <h3 className="font-display text-xl font-semibold text-white">
+                        <h3 className="font-futura text-xl font-bold uppercase tracking-[0.03em] text-white">
                           {project.title}
                         </h3>
                         {project.featured && (
-                          <span className="rounded-full bg-accent-soft px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-accent">
+                          <span className="rounded-full bg-accent-soft px-2.5 py-0.5 font-bank text-[9px] uppercase tracking-[0.18em] text-accent">
                             Featured
                           </span>
                         )}
@@ -702,10 +710,12 @@ export function PortfolioView({
           <section key="interests" id="interests" className="border-t border-white/5">
             <div className="mx-auto max-w-5xl px-6 py-24">
               <Reveal>
-                <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
+                <p className="font-bank text-[11px] uppercase tracking-[0.26em] text-accent">
                   {num} / Engineering Interests
                 </p>
-                <h2 className="mt-3 font-display text-3xl font-bold text-white">Focus Areas</h2>
+                <h2 className="mt-3 font-futura text-3xl font-bold uppercase tracking-[0.04em] text-white sm:text-4xl">
+                  Focus Areas
+                </h2>
               </Reveal>
               <div className="mt-10 grid gap-6 md:grid-cols-2">
                 {profile.engineeringInterests.map((item, idx) => (
@@ -748,10 +758,10 @@ export function PortfolioView({
           <section key="education" id="education" className="border-t border-white/5 bg-surface/30">
             <div className="mx-auto max-w-5xl px-6 py-24">
               <Reveal>
-                <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
+                <p className="font-bank text-[11px] uppercase tracking-[0.26em] text-accent">
                   {num} / Education
                 </p>
-                <h2 className="mt-3 font-display text-3xl font-bold text-white">
+                <h2 className="mt-3 font-futura text-3xl font-bold uppercase tracking-[0.04em] text-white sm:text-4xl">
                   Academic Background
                 </h2>
               </Reveal>
@@ -787,10 +797,10 @@ export function PortfolioView({
           <section key="certifications" id="certifications" className="border-t border-white/5">
             <div className="mx-auto max-w-5xl px-6 py-24">
               <Reveal>
-                <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
+                <p className="font-bank text-[11px] uppercase tracking-[0.26em] text-accent">
                   {num} / Certifications
                 </p>
-                <h2 className="mt-3 font-display text-3xl font-bold text-white">
+                <h2 className="mt-3 font-futura text-3xl font-bold uppercase tracking-[0.04em] text-white sm:text-4xl">
                   Certifications & Achievements
                 </h2>
               </Reveal>
@@ -841,10 +851,12 @@ export function PortfolioView({
         return (
           <section key="contact" id="contact" className="border-t border-white/5 bg-surface/30">
             <div className="mx-auto max-w-5xl px-6 py-24">
-              <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
+              <p className="font-bank text-[11px] uppercase tracking-[0.26em] text-accent">
                 {num} / Contact
               </p>
-              <h2 className="mt-3 font-display text-3xl font-bold text-white">Get in Touch</h2>
+              <h2 className="mt-3 font-futura text-3xl font-bold uppercase tracking-[0.04em] text-white sm:text-4xl">
+                Get in Touch
+              </h2>
               <div className="mt-8 grid gap-8 md:grid-cols-2">
                 <div className="space-y-4">
                   {profile?.email && (
@@ -932,7 +944,10 @@ export function PortfolioView({
           aria-label="Primary navigation"
           className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4"
         >
-          <a href="#top" className="font-display text-base font-bold tracking-tight text-white">
+          <a
+            href="#top"
+            className="font-trajan text-base font-bold uppercase tracking-[0.08em] text-white"
+          >
             {profile?.displayName || 'Portfolio'}
             <span className="text-accent">.</span>
           </a>
@@ -941,7 +956,7 @@ export function PortfolioView({
               <a
                 key={s.key}
                 href={`#${s.key}`}
-                className="text-xs font-medium text-slate-300 transition hover:text-white"
+                className="font-bank text-[10px] uppercase tracking-[0.18em] text-slate-300 transition hover:text-white"
               >
                 {s.label}
               </a>
@@ -949,7 +964,7 @@ export function PortfolioView({
             {profile?.hasResume && profile.resumeUrl && (
               <a
                 href={profile.resumeUrl}
-                className="cinematic-btn rounded-lg border border-accent/40 bg-accent-soft px-3 py-1.5 font-mono text-[11px] font-medium text-accent hover:bg-accent hover:text-slate-950"
+                className="cinematic-btn rounded-lg border border-accent/40 bg-accent-soft px-3 py-1.5 font-bank text-[10px] font-medium uppercase tracking-[0.18em] text-accent hover:bg-accent hover:text-slate-950"
               >
                 CV
               </a>

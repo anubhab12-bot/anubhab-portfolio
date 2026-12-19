@@ -104,10 +104,10 @@ export function MovieIntroCurtain({
       onClick={() => setVisible(false)}
       className="animate-curtain-reveal fixed inset-0 z-[60] flex flex-col items-center justify-center bg-canvas px-6"
     >
-      <p className="font-mono text-[11px] uppercase tracking-[0.45em] text-accent">
+      <p className="font-bank text-[10px] uppercase tracking-[0.42em] text-accent">
         Entering Experience
       </p>
-      <p className="cinematic-headline mt-3 text-center font-display text-4xl font-bold tracking-tight sm:text-6xl">
+      <p className="cinematic-headline mt-3 text-center font-trajan text-4xl font-bold uppercase tracking-[0.1em] sm:text-6xl">
         {title}
       </p>
       <div className="animate-laser-scan mt-5 h-[2px] w-48 origin-center rounded-full bg-accent shadow-[0_0_18px_rgb(var(--accent-rgb))]" />
@@ -389,7 +389,7 @@ export function SectionRail({
             className="group flex items-center gap-2.5 py-0.5"
           >
             <span
-              className={`rounded-md bg-surface/90 px-2 py-0.5 font-mono text-[10px] tracking-wider transition-all duration-200 ${
+              className={`rounded-md bg-surface/90 px-2 py-0.5 font-bank text-[9px] uppercase tracking-[0.18em] transition-all duration-200 ${
                 isActive
                   ? 'translate-x-0 text-accent opacity-100'
                   : 'pointer-events-none translate-x-2 text-slate-400 opacity-0 group-hover:translate-x-0 group-hover:opacity-100'
@@ -556,7 +556,7 @@ export function OpticalScanReticle() {
       <div className="absolute bottom-0 left-1/2 h-3 w-[1px] -translate-x-1/2 bg-accent/60" />
       <div className="absolute left-0 top-1/2 h-[1px] w-3 -translate-y-1/2 bg-accent/60" />
       <div className="absolute right-0 top-1/2 h-[1px] w-3 -translate-y-1/2 bg-accent/60" />
-      <div className="absolute -bottom-7 left-1/2 -translate-x-1/2 whitespace-nowrap font-mono text-[10px] tracking-[0.22em] text-accent/70">
+      <div className="absolute -bottom-7 left-1/2 -translate-x-1/2 whitespace-nowrap font-bank text-[9px] tracking-[0.22em] text-accent/70">
         OPTICAL // {coords.x >= 0 ? `+${coords.x}` : coords.x} ·{' '}
         {coords.y >= 0 ? `+${coords.y}` : coords.y}
       </div>
@@ -587,7 +587,7 @@ export function TechMarquee({ items }: { items: string[] }) {
         {track.map((item, idx) => (
           <span
             key={`${item}-${idx}`}
-            className="mx-3 inline-flex items-center gap-2.5 whitespace-nowrap font-mono text-xs uppercase tracking-[0.18em] text-slate-400 transition hover:text-accent"
+            className="mx-3 inline-flex items-center gap-2.5 whitespace-nowrap font-bank text-[11px] uppercase tracking-[0.2em] text-slate-400 transition hover:text-accent"
           >
             <span className="h-1.5 w-1.5 rounded-full bg-accent/70" />
             {item}
