@@ -1,9 +1,118 @@
 import type { AccentTheme } from '@portfolio/shared-types';
 import { Palette, Sparkles } from 'lucide-react';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from '../../shared/hooks/use-environment';
 
 export type MotionTheme = 'orbital' | 'constellation' | 'warp' | 'nebula';
+
+interface ClickBurst {
+  id: number;
+  x: number;
+  y: number;
+}
+
+const SPARK_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315];
+
+export function ClickBurstLayer() {
+  const reducedMotion = useReducedMotion();
+  const [bursts, setBursts] = useState<ClickBurst[]>([]);
+  const nextId = useRef(1);
+
+  useEffect(() => {
+    if (reducedMotion) return;
+    const onDown = (e: PointerEvent) => {
+      const id = nextId.current++;
+      setBursts((prev) => [...prev.slice(-6), { id, x: e.clientX, y: e.clientY }]);
+      window.setTimeout(() => {
+        setBursts((prev) => prev.filter((b) => b.id !== id));
+      }, 620);
+    };
+    window.addEventListener('pointerdown', onDown, { passive: true });
+    return () => window.removeEventListener('pointerdown', onDown);
+  }, [reducedMotion]);
+
+  if (reducedMotion || bursts.length === 0) return null;
+
+  return (
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-50 overflow-hidden">
+      {bursts.map((b) => (
+        <div key={b.id} className="fixed" style={{ left: b.x, top: b.y }}>
+          <span className="animate-click-ring absolute h-12 w-12 rounded-full border-2 border-accent shadow-[0_0_20px_rgb(var(--accent-rgb)/0.85)]" />
+          <span
+            className="animate-click-ring absolute h-6 w-6 rounded-full bg-accent/35 blur-[2px]"
+            style={{ animationDuration: '420ms' }}
+          />
+          {SPARK_ANGLES.map((deg) => (
+            <span
+              key={deg}
+              className="animate-click-spark absolute h-1.5 w-1.5 rounded-full bg-accent shadow-[0_0_8px_rgb(var(--accent-rgb))]"
+              style={{ '--spark-angle': `${deg}deg` } as CSSProperties}
+            />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function Ambient3DDepthLayer({ scrollY }: { scrollY: number }) {
+  const reducedMotion = useReducedMotion();
+  if (reducedMotion) return null;
+
+  return (
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+      <div className="cinematic-vignette absolute inset-0" />
+      <div
+        className="animate-orbit-drift absolute -left-32 top-[28%] h-96 w-96 rounded-full border border-accent/10 bg-accent/[0.02] blur-[1px]"
+        style={{
+          transform: `translate3d(0, ${Math.round(-scrollY * 0.06)}px, 0) rotateX(55deg)`,
+        }}
+      />
+      <div
+        className="animate-orbit-drift absolute -right-40 top-[62%] h-[28rem] w-[28rem] rounded-full border border-accent/10 bg-accent/[0.02]"
+        style={{
+          animationDelay: '-8s',
+          transform: `translate3d(0, ${Math.round(-scrollY * 0.09)}px, 0) rotateY(45deg)`,
+        }}
+      />
+    </div>
+  );
+}
+
+export function MovieIntroCurtain({
+  title,
+  disabled = false,
+}: {
+  title: string;
+  disabled?: boolean;
+}) {
+  const reducedMotion = useReducedMotion();
+  const [visible, setVisible] = useState(() => !reducedMotion && !disabled);
+
+  useEffect(() => {
+    if (!visible) return;
+    const timer = window.setTimeout(() => setVisible(false), 1380);
+    return () => window.clearTimeout(timer);
+  }, [visible]);
+
+  if (!visible || reducedMotion || disabled) return null;
+
+  return (
+    <div
+      aria-hidden="true"
+      onClick={() => setVisible(false)}
+      className="animate-curtain-reveal fixed inset-0 z-[60] flex flex-col items-center justify-center bg-canvas px-6"
+    >
+      <p className="font-mono text-[11px] uppercase tracking-[0.45em] text-accent">
+        Entering Experience
+      </p>
+      <p className="cinematic-headline mt-3 text-center font-display text-4xl font-bold tracking-tight sm:text-6xl">
+        {title}
+      </p>
+      <div className="animate-laser-scan mt-5 h-[2px] w-48 origin-center rounded-full bg-accent shadow-[0_0_18px_rgb(var(--accent-rgb))]" />
+    </div>
+  );
+}
 
 export function useScrollProgress() {
   const [progress, setProgress] = useState(0);
@@ -103,12 +212,12 @@ export function Reveal({
   children,
   className = '',
   delayMs = 0,
-  direction = 'up',
+  direction = 'cinema',
 }: {
   children: ReactNode;
   className?: string;
   delayMs?: number;
-  direction?: 'up' | 'left' | 'right' | 'scale';
+  direction?: 'up' | 'left' | 'right' | 'scale' | 'cinema';
 }) {
   const reducedMotion = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
@@ -147,14 +256,24 @@ export function Reveal({
         ? 'translate-x-8 opacity-0'
         : direction === 'scale'
           ? 'scale-95 opacity-0'
-          : 'translate-y-7 opacity-0';
+          : direction === 'cinema'
+            ? 'translate-y-8 scale-[0.96] opacity-0'
+            : 'translate-y-7 opacity-0';
 
   return (
     <div
       ref={ref}
-      style={{ transitionDelay: visible ? `${delayMs}ms` : '0ms' }}
+      style={{
+        transitionDelay: visible ? `${delayMs}ms` : '0ms',
+        transform:
+          !visible && direction === 'cinema'
+            ? 'perspective(900px) rotateX(10deg) translateY(28px) scale(0.96)'
+            : undefined,
+      }}
       className={`transition-all duration-700 ease-out will-change-transform ${
-        visible ? 'translate-x-0 translate-y-0 scale-100 opacity-100' : hiddenTransform
+        visible
+          ? 'translate-x-0 translate-y-0 scale-100 opacity-100 [transform:perspective(900px)_rotateX(0deg)]'
+          : hiddenTransform
       } ${className}`}
     >
       {children}

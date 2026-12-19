@@ -27,9 +27,12 @@ import { SafeMarkdown } from '../../shared/components/SafeMarkdown';
 import { SceneErrorBoundary } from '../../shared/components/ui-primitives';
 import { canUseWebGL, useReducedMotion } from '../../shared/hooks/use-environment';
 import {
+  Ambient3DDepthLayer,
+  ClickBurstLayer,
   CursorSpotlight,
   KineticText,
   type MotionTheme,
+  MovieIntroCurtain,
   Reveal,
   ScrollProgressBeam,
   SectionRail,
@@ -390,7 +393,7 @@ export function PortfolioView({
                     {projects.length > 0 && (
                       <a
                         href="#projects"
-                        className="group inline-flex items-center gap-2 rounded-xl bg-accent px-6 py-3 text-sm font-semibold text-slate-950 shadow-[0_0_28px_-6px_rgb(var(--accent-rgb)/0.65)] transition hover:scale-[1.02] hover:opacity-95"
+                        className="cinematic-btn group inline-flex items-center gap-2 rounded-xl bg-accent px-6 py-3 text-sm font-semibold text-slate-950 shadow-[0_0_28px_-6px_rgb(var(--accent-rgb)/0.65)] hover:scale-[1.03] hover:opacity-95"
                       >
                         View Projects
                         <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
@@ -399,7 +402,7 @@ export function PortfolioView({
                     {profile.hasResume && profile.resumeUrl && (
                       <a
                         href={profile.resumeUrl}
-                        className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-surface/65 px-6 py-3 text-sm font-medium text-white backdrop-blur transition hover:border-accent/50 hover:bg-white/10"
+                        className="cinematic-btn inline-flex items-center gap-2 rounded-xl border border-white/15 bg-surface/65 px-6 py-3 text-sm font-medium text-white backdrop-blur hover:border-accent/50 hover:bg-white/10"
                       >
                         <Download className="h-4 w-4" />
                         Download Resume
@@ -484,7 +487,7 @@ export function PortfolioView({
                         {items.map((skill) => (
                           <span
                             key={skill.id}
-                            className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-canvas px-3 py-1.5 text-xs text-slate-200 transition hover:border-accent/40 hover:text-white"
+                            className="inline-flex cursor-default items-center gap-2 rounded-lg border border-white/10 bg-canvas px-3 py-1.5 text-xs text-slate-200 transition duration-200 hover:-translate-y-0.5 hover:scale-[1.04] hover:border-accent/50 hover:text-white hover:shadow-[0_0_16px_-4px_rgb(var(--accent-rgb)/0.5)] active:scale-95"
                           >
                             <span className="font-medium">{skill.name}</span>
                             {skill.proficiencyLabel && (
@@ -874,6 +877,12 @@ export function PortfolioView({
 
   return (
     <div className="relative min-h-screen bg-canvas text-slate-100">
+      <MovieIntroCurtain
+        title={profile?.fullName || siteSettings.siteTitle}
+        disabled={isPreview || !profile}
+      />
+      <ClickBurstLayer />
+      <Ambient3DDepthLayer scrollY={scrollY} />
       <ScrollProgressBeam progress={scrollProgress} />
       <CursorSpotlight />
       <SectionRail
@@ -919,7 +928,7 @@ export function PortfolioView({
             {profile?.hasResume && profile.resumeUrl && (
               <a
                 href={profile.resumeUrl}
-                className="rounded-lg border border-accent/40 bg-accent-soft px-3 py-1.5 font-mono text-[11px] font-medium text-accent transition hover:bg-accent hover:text-slate-950"
+                className="cinematic-btn rounded-lg border border-accent/40 bg-accent-soft px-3 py-1.5 font-mono text-[11px] font-medium text-accent hover:bg-accent hover:text-slate-950"
               >
                 CV
               </a>
