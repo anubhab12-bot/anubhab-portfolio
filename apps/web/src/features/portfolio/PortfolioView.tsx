@@ -28,9 +28,12 @@ import { SceneErrorBoundary } from '../../shared/components/ui-primitives';
 import { canUseWebGL, useReducedMotion } from '../../shared/hooks/use-environment';
 import {
   CursorSpotlight,
+  KineticText,
+  type MotionTheme,
   Reveal,
   ScrollProgressBeam,
   SectionRail,
+  TechMarquee,
   ThemeSwitcherPill,
   TiltCard,
   useScrollProgress,
@@ -196,7 +199,28 @@ export function PortfolioView({
   const [webglReady, setWebglReady] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeAccent, setActiveAccent] = useState<AccentTheme>(siteSettings.accentTheme || 'cyan');
+  const [motionTheme, setMotionTheme] = useState<MotionTheme>('orbital');
   const { progress: scrollProgress, scrollY } = useScrollProgress();
+
+  const marqueeItems = useMemo(() => {
+    const seen = new Set<string>();
+    const list: string[] = [];
+    for (const s of skills) {
+      if (s.name && !seen.has(s.name)) {
+        seen.add(s.name);
+        list.push(s.name);
+      }
+    }
+    for (const p of projects) {
+      for (const t of p.technologies) {
+        if (t && !seen.has(t)) {
+          seen.add(t);
+          list.push(t);
+        }
+      }
+    }
+    return list;
+  }, [skills, projects]);
 
   useEffect(() => {
     setActiveAccent(siteSettings.accentTheme || 'cyan');
@@ -307,7 +331,7 @@ export function PortfolioView({
                   {webglReady && (
                     <SceneErrorBoundary fallback={null}>
                       <Suspense fallback={null}>
-                        <ThreeUiHeroScene accentTheme={activeAccent} overlay />
+                        <ThreeUiHeroScene accentTheme={activeAccent} motionTheme={motionTheme} overlay />
                       </Suspense>
                     </SceneErrorBoundary>
                   )}
@@ -315,7 +339,7 @@ export function PortfolioView({
               ) : webglReady ? (
                 <SceneErrorBoundary fallback={<StaticHeroFallback />}>
                   <Suspense fallback={<StaticHeroFallback />}>
-                    <ThreeUiHeroScene accentTheme={activeAccent} />
+                    <ThreeUiHeroScene accentTheme={activeAccent} motionTheme={motionTheme} />
                   </Suspense>
                 </SceneErrorBoundary>
               ) : (
@@ -334,14 +358,19 @@ export function PortfolioView({
                   </Reveal>
                 )}
                 <Reveal delayMs={100}>
-                  <h1 className="cinematic-headline font-display text-5xl font-bold tracking-tight sm:text-7xl">
-                    {profile.fullName}
+                  <h1 className="font-display text-5xl font-bold tracking-tight sm:text-7xl">
+                    <KineticText
+                      text={profile.fullName}
+                      className="cinematic-headline"
+                      baseDelayMs={80}
+                      staggerMs={70}
+                    />
                   </h1>
                 </Reveal>
                 {profile.headline && (
                   <Reveal delayMs={180}>
                     <p className="mt-5 font-display text-xl font-medium text-accent sm:text-2xl">
-                      {profile.headline}
+                      <KineticText text={profile.headline} baseDelayMs={220} staggerMs={35} />
                     </p>
                   </Reveal>
                 )}
@@ -853,7 +882,12 @@ export function PortfolioView({
           ...navLinks.map((s) => ({ key: s.key, label: s.label })),
         ]}
       />
-      <ThemeSwitcherPill theme={activeAccent} onChange={setActiveAccent} />
+      <ThemeSwitcherPill
+        theme={activeAccent}
+        onChange={setActiveAccent}
+        motionTheme={motionTheme}
+        onMotionChange={setMotionTheme}
+      />
 
       {isPreview && (
         <div className="sticky top-0 z-50 bg-amber-500 px-4 py-2 text-center text-xs font-semibold text-slate-950">
@@ -933,6 +967,14 @@ export function PortfolioView({
         {orderedSections.map((section) => {
           const el = renderSection(section.key, visibleCounter);
           if (el && section.key !== 'hero') visibleCounter += 1;
+          if (el && section.key === 'hero') {
+            return (
+              <div key="hero-wrap">
+                {el}
+                <TechMarquee items={marqueeItems} />
+              </div>
+            );
+          }
           return el;
         })}
       </main>

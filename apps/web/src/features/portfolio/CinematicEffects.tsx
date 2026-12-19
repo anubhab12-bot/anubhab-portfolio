@@ -1,7 +1,9 @@
 import type { AccentTheme } from '@portfolio/shared-types';
-import { Palette } from 'lucide-react';
+import { Palette, Sparkles } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from '../../shared/hooks/use-environment';
+
+export type MotionTheme = 'orbital' | 'constellation' | 'warp' | 'nebula';
 
 export function useScrollProgress() {
   const [progress, setProgress] = useState(0);
@@ -296,53 +298,158 @@ const ACCENT_THEMES: Array<{ id: AccentTheme; label: string; dot: string }> = [
   { id: 'emerald', label: 'Emerald', dot: 'bg-emerald-400' },
 ];
 
+const MOTION_THEMES: Array<{ id: MotionTheme; label: string }> = [
+  { id: 'orbital', label: 'Orbital' },
+  { id: 'constellation', label: 'Constellation' },
+  { id: 'warp', label: 'Warp' },
+  { id: 'nebula', label: 'Nebula' },
+];
+
+export function KineticText({
+  text,
+  className = '',
+  baseDelayMs = 0,
+  staggerMs = 45,
+}: {
+  text: string;
+  className?: string;
+  baseDelayMs?: number;
+  staggerMs?: number;
+}) {
+  const reducedMotion = useReducedMotion();
+  const words = text.trim().split(/\s+/).filter(Boolean);
+
+  if (reducedMotion) {
+    return <span className={className}>{text}</span>;
+  }
+
+  return (
+    <span className={className}>
+      {words.map((word, idx) => (
+        <span key={`${word}-${idx}`} className="inline-block overflow-hidden align-bottom">
+          <span
+            className="animate-word-rise"
+            style={{ animationDelay: `${baseDelayMs + idx * staggerMs}ms` }}
+          >
+            {word}
+            {idx < words.length - 1 ? '\u00A0' : ''}
+          </span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+export function TechMarquee({ items }: { items: string[] }) {
+  const reducedMotion = useReducedMotion();
+  if (items.length === 0) return null;
+
+  const track = reducedMotion ? items : [...items, ...items];
+
+  return (
+    <div
+      aria-label="Core technologies marquee"
+      className="marquee-wrap relative overflow-hidden border-b border-white/5 bg-surface/40 py-3.5"
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 left-0 z-10 w-20 bg-gradient-to-r from-canvas to-transparent"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 right-0 z-10 w-20 bg-gradient-to-l from-canvas to-transparent"
+      />
+      <div className={reducedMotion ? 'flex flex-wrap justify-center gap-3 px-6' : 'animate-marquee'}>
+        {track.map((item, idx) => (
+          <span
+            key={`${item}-${idx}`}
+            className="mx-3 inline-flex items-center gap-2.5 whitespace-nowrap font-mono text-xs uppercase tracking-[0.18em] text-slate-400 transition hover:text-accent"
+          >
+            <span className="h-1.5 w-1.5 rounded-full bg-accent/70" />
+            {item}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function ThemeSwitcherPill({
   theme,
   onChange,
+  motionTheme,
+  onMotionChange,
 }: {
   theme: AccentTheme;
   onChange: (next: AccentTheme) => void;
+  motionTheme: MotionTheme;
+  onMotionChange: (next: MotionTheme) => void;
 }) {
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="fixed bottom-5 right-5 z-40 flex items-center gap-2">
+    <div className="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-2">
       {open && (
         <div
-          role="group"
-          aria-label="Choose accent theme"
-          className="glass-panel flex items-center gap-1.5 rounded-full px-2.5 py-1.5 shadow-xl"
+          role="dialog"
+          aria-label="Theme and motion studio"
+          className="glass-panel w-60 rounded-2xl p-3.5 shadow-2xl"
         >
-          {ACCENT_THEMES.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => {
-                onChange(item.id);
-                setOpen(false);
-              }}
-              aria-label={`${item.label} theme`}
-              title={item.label}
-              className={`flex h-6 w-6 items-center justify-center rounded-full transition ${
-                theme === item.id
-                  ? 'ring-2 ring-white ring-offset-2 ring-offset-canvas'
-                  : 'opacity-70 hover:scale-110 hover:opacity-100'
-              }`}
-            >
-              <span className={`h-3.5 w-3.5 rounded-full ${item.dot}`} />
-            </button>
-          ))}
+          <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">
+            Accent Theme
+          </p>
+          <div className="mb-3 flex items-center gap-2">
+            {ACCENT_THEMES.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onChange(item.id)}
+                aria-label={`${item.label} theme`}
+                title={item.label}
+                className={`flex h-7 w-7 items-center justify-center rounded-full transition ${
+                  theme === item.id
+                    ? 'ring-2 ring-white ring-offset-2 ring-offset-canvas'
+                    : 'opacity-70 hover:scale-110 hover:opacity-100'
+                }`}
+              >
+                <span className={`h-4 w-4 rounded-full ${item.dot}`} />
+              </button>
+            ))}
+          </div>
+
+          <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">
+            Motion Scene
+          </p>
+          <div className="grid grid-cols-2 gap-1.5">
+            {MOTION_THEMES.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => onMotionChange(m.id)}
+                className={`rounded-lg border px-2.5 py-1.5 text-left font-mono text-[11px] transition ${
+                  motionTheme === m.id
+                    ? 'border-accent/60 bg-accent-soft text-accent'
+                    : 'border-white/10 bg-canvas/60 text-slate-300 hover:border-white/25 hover:text-white'
+                }`}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
         </div>
       )}
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        aria-label="Toggle theme switcher"
-        title="Switch accent theme"
+        aria-label="Toggle theme and motion switcher"
+        title="Switch accent and motion theme"
         className="glass-panel inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-medium text-slate-200 shadow-xl transition hover:border-accent/50 hover:text-white"
       >
         <Palette className="h-3.5 w-3.5 text-accent" />
-        <span className="hidden sm:inline capitalize">{theme}</span>
+        <span className="hidden capitalize sm:inline">{theme}</span>
+        <span className="hidden text-white/25 sm:inline">·</span>
+        <Sparkles className="hidden h-3 w-3 text-accent sm:inline" />
+        <span className="hidden capitalize sm:inline">{motionTheme}</span>
       </button>
     </div>
   );
