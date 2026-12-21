@@ -637,7 +637,7 @@ export class AnalyticsService {
 }
 
 @ApiTags('Public Analytics & Feedback')
-@Controller()
+@Controller('api/v1')
 export class PublicAnalyticsController {
   constructor(private readonly analytics: AnalyticsService) {}
 
@@ -673,7 +673,7 @@ export class PublicAnalyticsController {
 }
 
 @ApiTags('Admin Analytics & Feedback')
-@Controller('admin')
+@Controller('api/v1/admin')
 @UseGuards(OwnerAuthGuard)
 export class AdminAnalyticsController {
   constructor(private readonly analytics: AnalyticsService) {}
