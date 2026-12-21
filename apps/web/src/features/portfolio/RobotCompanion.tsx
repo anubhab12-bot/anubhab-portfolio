@@ -1,41 +1,57 @@
-import type { AccentTheme } from '@portfolio/shared-types';
-import { MessageCircleHeart, Send, Sparkles, Volume2, VolumeX, X } from 'lucide-react';
+import type { AccentTheme, PublicFeedbackDto } from '@portfolio/shared-types';
+import {
+  GripHorizontal,
+  MessageCircleHeart,
+  Send,
+  Star,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import {
   getSavedVisitorProfile,
+  getVisitorSessionId,
   saveVisitorProfile,
   upsertVisitorSession,
 } from '../../shared/api/analytics';
+import { apiRequest } from '../../shared/api/http-client';
 import { canUseWebGL, useReducedMotion } from '../../shared/hooks/use-environment';
 
 const ACCENT_HEX: Record<AccentTheme, number> = {
-  cyan: 0x38bdf8,
+  cyan: 0x00f0ff,
   blue: 0x60a5fa,
   violet: 0xa78bfa,
   emerald: 0x34d399,
 };
 
-function speakChildVoice(text: string, enabled: boolean) {
+function speakKidVoice(text: string, enabled: boolean) {
   if (!enabled || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   try {
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.pitch = 1.58;
-    utterance.rate = 1.02;
-    utterance.volume = 0.85;
+    utterance.pitch = 1.78;
+    utterance.rate = 1.04;
+    utterance.volume = 0.9;
     const voices = window.speechSynthesis.getVoices();
-    const friendly =
-      voices.find((v) => /zira|samantha|google us english|natural|female/i.test(v.name)) ||
+    const kidFriendly =
+      voices.find((v) => /zira|samantha|aria|google us english|natural|female/i.test(v.name)) ||
       voices.find((v) => v.lang.startsWith('en'));
-    if (friendly) utterance.voice = friendly;
+    if (kidFriendly) utterance.voice = kidFriendly;
     window.speechSynthesis.speak(utterance);
   } catch {
-    // Ignore autoplay/synthesis errors
+    // Ignore browser autoplay restrictions
   }
 }
 
-function SweetRobot3DCanvas({ accentTheme }: { accentTheme: AccentTheme }) {
+function GlossyCuteRobot3D({
+  accentTheme,
+  size = 104,
+}: {
+  accentTheme: AccentTheme;
+  size?: number;
+}) {
   const mountRef = useRef<HTMLDivElement>(null);
   const accentRef = useRef(accentTheme);
 
@@ -54,87 +70,163 @@ function SweetRobot3DCanvas({ accentTheme }: { accentTheme: AccentTheme }) {
       return;
     }
 
-    const size = 96;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(size, size);
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 20);
-    camera.position.set(0, 0.2, 4.1);
+    const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 20);
+    camera.position.set(0, 0.1, 4.7);
 
-    const ambient = new THREE.AmbientLight(0xffffff, 0.9);
-    scene.add(ambient);
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.3);
-    keyLight.position.set(2, 3, 4);
-    scene.add(keyLight);
+    // Studio lighting for glossy white/blue finish
+    scene.add(new THREE.AmbientLight(0xffffff, 1.05));
+    const key = new THREE.DirectionalLight(0xffffff, 1.6);
+    key.position.set(2.5, 4, 4);
+    scene.add(key);
+    const rim = new THREE.DirectionalLight(0x38bdf8, 0.9);
+    rim.position.set(-3, 1, -2);
+    scene.add(rim);
 
     const robot = new THREE.Group();
     scene.add(robot);
 
-    const bodyMat = new THREE.MeshStandardMaterial({
-      color: 0xe2e8f0,
-      roughness: 0.28,
-      metalness: 0.35,
+    const whiteGloss = new THREE.MeshPhysicalMaterial({
+      color: 0xf8fafc,
+      roughness: 0.14,
+      metalness: 0.08,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.08,
     });
-    const visorMat = new THREE.MeshStandardMaterial({
-      color: 0x0b1120,
-      roughness: 0.15,
-      metalness: 0.8,
+    const blueMetal = new THREE.MeshPhysicalMaterial({
+      color: 0x2563eb,
+      roughness: 0.2,
+      metalness: 0.55,
+      clearcoat: 0.9,
+    });
+    const blackVisor = new THREE.MeshPhysicalMaterial({
+      color: 0x050811,
+      roughness: 0.08,
+      metalness: 0.4,
+      clearcoat: 1.0,
     });
     const glowMat = new THREE.MeshBasicMaterial({
-      color: ACCENT_HEX[accentRef.current] ?? 0x38bdf8,
+      color: ACCENT_HEX[accentRef.current] ?? 0x00f0ff,
     });
 
-    // Cute rounded head
-    const head = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.05, 1.05), bodyMat);
-    head.position.y = 0.35;
-    robot.add(head);
+    // Head group (tilts independently)
+    const headGroup = new THREE.Group();
+    headGroup.position.set(0, 0.48, 0);
+    robot.add(headGroup);
 
-    // Visor screen
-    const visor = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.62, 0.12), visorMat);
-    visor.position.set(0, 0.35, 0.51);
-    robot.add(visor);
+    const headSphere = new THREE.Mesh(new THREE.SphereGeometry(0.76, 32, 32), whiteGloss);
+    headSphere.scale.set(1.16, 0.92, 0.96);
+    headGroup.add(headSphere);
 
-    // Expressive glowing eyes
-    const leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 16), glowMat);
-    leftEye.position.set(-0.26, 0.38, 0.57);
-    const rightEye = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 16), glowMat);
-    rightEye.position.set(0.26, 0.38, 0.57);
-    robot.add(leftEye, rightEye);
+    // Rounded black visor
+    const visor = new THREE.Mesh(new THREE.SphereGeometry(0.68, 32, 32), blackVisor);
+    visor.scale.set(1.04, 0.78, 0.5);
+    visor.position.set(0, -0.02, 0.44);
+    headGroup.add(visor);
 
-    // Cute little body
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.38, 0.72, 20), bodyMat);
-    torso.position.y = -0.58;
-    robot.add(torso);
+    // Glowing cyan circular eyes
+    const eyeGeo = new THREE.SphereGeometry(0.11, 20, 20);
+    const leftEye = new THREE.Mesh(eyeGeo, glowMat);
+    leftEye.scale.set(1, 1.08, 0.5);
+    leftEye.position.set(-0.24, 0.08, 0.77);
 
-    // Glowing heart core on chest
-    const heart = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), glowMat);
-    heart.position.set(0, -0.54, 0.42);
-    robot.add(heart);
+    const rightEye = new THREE.Mesh(eyeGeo, glowMat);
+    rightEye.scale.set(1, 1.08, 0.5);
+    rightEye.position.set(0.24, 0.08, 0.77);
+    headGroup.add(leftEye, rightEye);
 
-    // Waving arms
-    const armGeo = new THREE.CapsuleGeometry(0.11, 0.36, 8, 12);
-    const leftArm = new THREE.Mesh(armGeo, bodyMat);
-    leftArm.position.set(-0.68, -0.48, 0);
-    leftArm.rotation.z = 0.45;
-    const rightArm = new THREE.Mesh(armGeo, bodyMat);
-    rightArm.position.set(0.68, -0.35, 0);
+    // Glowing curved smile
+    const smileGeo = new THREE.TorusGeometry(0.12, 0.028, 12, 24, Math.PI);
+    const smile = new THREE.Mesh(smileGeo, glowMat);
+    smile.rotation.z = Math.PI;
+    smile.position.set(0, -0.1, 0.77);
+    headGroup.add(smile);
+
+    // Blue headphones + glowing cyan ear rings + angled antennas
+    const earGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.14, 24);
+    const earRingGeo = new THREE.TorusGeometry(0.23, 0.025, 10, 24);
+    const antGeo = new THREE.ConeGeometry(0.06, 0.42, 16);
+
+    const leftEar = new THREE.Mesh(earGeo, blueMetal);
+    leftEar.rotation.z = Math.PI / 2;
+    leftEar.position.set(-0.88, 0, 0);
+    const leftEarRing = new THREE.Mesh(earRingGeo, glowMat);
+    leftEarRing.rotation.y = Math.PI / 2;
+    leftEarRing.position.set(-0.92, 0, 0);
+    const leftAnt = new THREE.Mesh(antGeo, blueMetal);
+    leftAnt.position.set(-0.86, 0.36, -0.05);
+    leftAnt.rotation.z = 0.38;
+
+    const rightEar = new THREE.Mesh(earGeo, blueMetal);
+    rightEar.rotation.z = Math.PI / 2;
+    rightEar.position.set(0.88, 0, 0);
+    const rightEarRing = new THREE.Mesh(earRingGeo, glowMat);
+    rightEarRing.rotation.y = Math.PI / 2;
+    rightEarRing.position.set(0.92, 0, 0);
+    const rightAnt = new THREE.Mesh(antGeo, blueMetal);
+    rightAnt.position.set(0.86, 0.36, -0.05);
+    rightAnt.rotation.z = -0.38;
+
+    headGroup.add(leftEar, leftEarRing, leftAnt, rightEar, rightEarRing, rightAnt);
+
+    // Neck collar
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.07, 14, 28), blueMetal);
+    collar.rotation.x = Math.PI / 2;
+    collar.position.set(0, -0.22, 0);
+    robot.add(collar);
+
+    // Chubby floating white body
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.64, 32, 32), whiteGloss);
+    body.scale.set(0.98, 0.9, 0.9);
+    body.position.set(0, -0.72, 0);
+    robot.add(body);
+
+    // Belly glowing cyan ring + blue bezel
+    const bellyBezel = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.04, 12, 24), blueMetal);
+    bellyBezel.position.set(0, -0.76, 0.54);
+    const bellyGlow = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.03, 12, 24), glowMat);
+    bellyGlow.position.set(0, -0.76, 0.56);
+    const bellyDot = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 16), glowMat);
+    bellyDot.position.set(0, -0.76, 0.57);
+    robot.add(bellyBezel, bellyGlow, bellyDot);
+
+    // Stubby waving arms + blue cuffs
+    const armGeo = new THREE.CapsuleGeometry(0.12, 0.28, 10, 16);
+    const cuffGeo = new THREE.TorusGeometry(0.13, 0.035, 10, 20);
+
+    const leftArmGroup = new THREE.Group();
+    leftArmGroup.position.set(-0.62, -0.52, 0.05);
+    const leftArm = new THREE.Mesh(armGeo, whiteGloss);
+    leftArm.position.set(-0.14, 0.12, 0);
+    leftArm.rotation.z = 0.72;
+    const leftCuff = new THREE.Mesh(cuffGeo, blueMetal);
+    leftCuff.rotation.y = Math.PI / 2;
+    leftCuff.rotation.z = 0.72;
+    leftCuff.position.set(-0.04, 0.04, 0);
+    leftArmGroup.add(leftArm, leftCuff);
+
+    const rightArmGroup = new THREE.Group();
+    rightArmGroup.position.set(0.62, -0.62, 0.05);
+    const rightArm = new THREE.Mesh(armGeo, whiteGloss);
+    rightArm.position.set(0.12, -0.06, 0);
     rightArm.rotation.z = -0.85;
-    robot.add(leftArm, rightArm);
+    const rightCuff = new THREE.Mesh(cuffGeo, blueMetal);
+    rightCuff.rotation.y = Math.PI / 2;
+    rightCuff.rotation.z = -0.85;
+    rightCuff.position.set(0.04, -0.02, 0);
+    rightArmGroup.add(rightArm, rightCuff);
 
-    // Antenna + glowing bulb
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.32, 8), bodyMat);
-    stem.position.set(0, 1.02, 0);
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 14), glowMat);
-    bulb.position.set(0, 1.2, 0);
-    robot.add(stem, bulb);
+    robot.add(leftArmGroup, rightArmGroup);
 
     let lookX = 0;
     let lookY = 0;
     const onMove = (e: PointerEvent) => {
-      lookX = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 0.45;
-      lookY = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 0.25;
+      lookX = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 0.55;
+      lookY = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 0.3;
     };
     window.addEventListener('pointermove', onMove, { passive: true });
 
@@ -145,18 +237,18 @@ function SweetRobot3DCanvas({ accentTheme }: { accentTheme: AccentTheme }) {
     const animate = () => {
       rafId = window.requestAnimationFrame(animate);
       const t = clock.getElapsedTime();
-      targetCol.setHex(ACCENT_HEX[accentRef.current] ?? 0x38bdf8);
+      targetCol.setHex(ACCENT_HEX[accentRef.current] ?? 0x00f0ff);
       glowMat.color.lerp(targetCol, 0.1);
 
-      // Gentle float & cursor look
-      robot.position.y = Math.sin(t * 2.6) * 0.08;
-      robot.rotation.y += (lookX - robot.rotation.y) * 0.08;
-      robot.rotation.x += (lookY - robot.rotation.x) * 0.08;
+      robot.position.y = Math.sin(t * 2.8) * 0.09;
+      robot.rotation.z = Math.sin(t * 1.4) * 0.05;
+      headGroup.rotation.y += (lookX - headGroup.rotation.y) * 0.1;
+      headGroup.rotation.x += (lookY - headGroup.rotation.x) * 0.1;
 
-      // Cheerful wave & blink
-      rightArm.rotation.z = -0.85 + Math.sin(t * 5.2) * 0.28;
-      heart.rotation.y = t * 1.8;
-      const blink = Math.sin(t * 1.7) > 0.96 ? 0.15 : 1;
+      leftArmGroup.rotation.z = Math.sin(t * 5.2) * 0.32;
+      rightArmGroup.rotation.z = Math.cos(t * 3.1) * 0.16;
+
+      const blink = Math.sin(t * 1.9) > 0.96 ? 0.12 : 1.08;
       leftEye.scale.y = blink;
       rightEye.scale.y = blink;
 
@@ -167,17 +259,18 @@ function SweetRobot3DCanvas({ accentTheme }: { accentTheme: AccentTheme }) {
     return () => {
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('pointermove', onMove);
-      bodyMat.dispose();
-      visorMat.dispose();
+      whiteGloss.dispose();
+      blueMetal.dispose();
+      blackVisor.dispose();
       glowMat.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
       }
     };
-  }, []);
+  }, [size]);
 
-  return <div ref={mountRef} className="h-24 w-24 shrink-0" />;
+  return <div ref={mountRef} style={{ width: size, height: size }} className="shrink-0" />;
 }
 
 const ROLE_OPTIONS = ['Recruiter', 'Developer', 'Client', 'Explorer'] as const;
@@ -188,7 +281,7 @@ const PURPOSE_OPTIONS = [
   'Just Saying Hi',
 ] as const;
 
-type IntroStep = 'name' | 'role' | 'purpose' | 'done';
+type IntroStep = 'name' | 'role' | 'purpose' | 'feedback' | 'done';
 
 export function RobotCompanion({
   ownerName,
@@ -208,6 +301,20 @@ export function RobotCompanion({
   const [nameInput, setNameInput] = useState(saved.visitorName ?? '');
   const [roleInput, setRoleInput] = useState(saved.visitorRole ?? '');
   const [companyInput, setCompanyInput] = useState(saved.visitorCompany ?? '');
+  const [rating, setRating] = useState(5);
+  const [feedbackComment, setFeedbackComment] = useState('');
+  const [submittingFeedback, setSubmittingFeedback] = useState(false);
+
+  // Draggable position offset (movable anywhere on screen!)
+  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+  const dragRef = useRef<{
+    dragging: boolean;
+    startX: number;
+    startY: number;
+    origX: number;
+    origY: number;
+    moved: boolean;
+  }>({ dragging: false, startX: 0, startY: 0, origX: 0, origY: 0, moved: false });
 
   useEffect(() => {
     const timer = window.setTimeout(
@@ -215,8 +322,8 @@ export function RobotCompanion({
         setAppeared(true);
         if (!saved.introCompleted) {
           setOpen(true);
-          speakChildVoice(
-            `Hi there! I'm Nova, ${ownerName}'s little assistant! May I know your sweet name?`,
+          speakKidVoice(
+            `Hi there! I'm Nova, ${ownerName}'s little robot friend! May I know your sweet name?`,
             voiceOn,
           );
         }
@@ -227,7 +334,64 @@ export function RobotCompanion({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Allow FeedbackSection CTA to open Nova directly at feedback step
+  useEffect(() => {
+    const onOpenFeedback = () => {
+      setAppeared(true);
+      setOpen(true);
+      const currentName = getSavedVisitorProfile().visitorName;
+      if (currentName) {
+        setStep('feedback');
+        speakKidVoice(
+          `Hey ${currentName}! How many stars would you give ${ownerName}'s portfolio, and what's your comment?`,
+          voiceOn,
+        );
+      } else {
+        setStep('name');
+        speakKidVoice(`Hi! Tell me your name first so I can save your feedback!`, voiceOn);
+      }
+    };
+    window.addEventListener('open-nova-feedback', onOpenFeedback);
+    return () => window.removeEventListener('open-nova-feedback', onOpenFeedback);
+  }, [ownerName, voiceOn]);
+
+  // Global drag listeners
+  useEffect(() => {
+    const onMove = (e: PointerEvent) => {
+      if (!dragRef.current.dragging) return;
+      const dx = e.clientX - dragRef.current.startX;
+      const dy = e.clientY - dragRef.current.startY;
+      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+        dragRef.current.moved = true;
+      }
+      setDragOffset({
+        x: dragRef.current.origX + dx,
+        y: dragRef.current.origY + dy,
+      });
+    };
+    const onUp = () => {
+      dragRef.current.dragging = false;
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('pointerup', onUp, { passive: true });
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+  }, []);
+
   if (!appeared) return null;
+
+  const startDrag = (e: React.PointerEvent) => {
+    dragRef.current = {
+      dragging: true,
+      startX: e.clientX,
+      startY: e.clientY,
+      origX: dragOffset.x,
+      origY: dragOffset.y,
+      moved: false,
+    };
+  };
 
   const toggleVoice = () => {
     const next = !voiceOn;
@@ -244,7 +408,7 @@ export function RobotCompanion({
     saveVisitorProfile({ visitorName: clean });
     void upsertVisitorSession({ visitorName: clean });
     setStep('role');
-    speakChildVoice(
+    speakKidVoice(
       `So nice to meet you, ${clean}! Are you visiting as a Recruiter, Developer, Client, or Explorer?`,
       voiceOn,
     );
@@ -256,43 +420,72 @@ export function RobotCompanion({
     saveVisitorProfile({ visitorRole: role, ...(company ? { visitorCompany: company } : {}) });
     void upsertVisitorSession({ visitorRole: role, ...(company ? { visitorCompany: company } : {}) });
     setStep('purpose');
-    speakChildVoice(
-      `Awesome! What brings you to ${ownerName}'s portfolio today?`,
-      voiceOn,
-    );
+    speakKidVoice(`Awesome! What brings you to ${ownerName}'s portfolio today?`, voiceOn);
   };
 
   const handlePurposeSelect = (purpose: string) => {
     saveVisitorProfile({ visitPurpose: purpose, introCompleted: true });
     void upsertVisitorSession({ visitPurpose: purpose, introCompleted: true });
-    setStep('done');
-    speakChildVoice(
-      `Thank you ${nameInput || 'friend'}! Have a wonderful time exploring ${ownerName}'s work, and feel free to leave a comment below!`,
+    setStep('feedback');
+    speakKidVoice(
+      `Thank you ${nameInput || 'friend'}! Before you explore, would you like to give a quick star rating or comment for ${ownerName}?`,
       voiceOn,
     );
   };
 
+  const handleFeedbackSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (feedbackComment.trim().length < 4) return;
+    setSubmittingFeedback(true);
+    try {
+      const res = await apiRequest<{ data: PublicFeedbackDto }>('/feedback', {
+        method: 'POST',
+        body: {
+          sessionId: getVisitorSessionId(),
+          visitorName: nameInput.trim() || 'Friendly Visitor',
+          visitorRole: roleInput.trim() || undefined,
+          rating,
+          comment: feedbackComment.trim(),
+        },
+      });
+      window.dispatchEvent(new CustomEvent('portfolio-feedback-added', { detail: res.data }));
+      setFeedbackComment('');
+      setStep('done');
+      speakKidVoice(
+        `Yay! Thank you so much ${nameInput || 'friend'}! Your feedback is now live!`,
+        voiceOn,
+      );
+    } catch {
+      // Keep open if failed
+    } finally {
+      setSubmittingFeedback(false);
+    }
+  };
+
   return (
-    <div className="fixed bottom-4 left-4 z-40 sm:bottom-5 sm:left-5">
+    <div
+      className="fixed bottom-4 left-4 z-40 sm:bottom-5 sm:left-5"
+      style={{ transform: `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0)` }}
+    >
       {!open ? (
         <button
           type="button"
+          onPointerDown={startDrag}
           onClick={() => {
+            if (dragRef.current.moved) return;
             setOpen(true);
-            speakChildVoice(
+            speakKidVoice(
               step === 'done'
-                ? `Welcome back ${nameInput || 'friend'}! Need anything while exploring?`
-                : `Hi! I'm Nova! Let's say hello!`,
+                ? `Welcome back ${nameInput || 'friend'}! Want to leave another comment or update your intro?`
+                : `Hi! I'm Nova! Let's chat!`,
               voiceOn,
             );
           }}
           aria-label="Open Nova 3D assistant"
-          className="cinematic-btn glass-panel group flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-medium text-white shadow-2xl transition hover:border-accent/60"
+          className="glass-panel group flex cursor-grab items-center gap-2 rounded-full border border-accent/40 pr-4 pl-1.5 py-1 text-xs font-medium text-white shadow-2xl transition hover:border-accent active:cursor-grabbing"
         >
-          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent/20 text-accent">
-            <Sparkles className="h-3.5 w-3.5" />
-          </span>
-          <span className="font-bank text-[10px] uppercase tracking-[0.16em]">
+          <GlossyCuteRobot3D accentTheme={accentTheme} size={46} />
+          <span className="font-bank text-[10px] uppercase tracking-[0.16em] text-accent">
             Nova 3D
           </span>
         </button>
@@ -300,15 +493,19 @@ export function RobotCompanion({
         <div
           role="dialog"
           aria-label="Nova 3D Introductory Assistant"
-          className="glass-panel w-[calc(100vw-2rem)] max-w-sm rounded-2xl border border-accent/30 p-4 shadow-2xl"
+          className="glass-panel w-[calc(100vw-2rem)] max-w-sm rounded-2xl border border-accent/35 p-4 shadow-2xl"
         >
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <SweetRobot3DCanvas accentTheme={accentTheme} />
+          <div
+            onPointerDown={startDrag}
+            className="flex cursor-grab items-start justify-between gap-2 active:cursor-grabbing"
+          >
+            <div className="flex items-center gap-2">
+              <GlossyCuteRobot3D accentTheme={accentTheme} size={96} />
               <div>
                 <div className="flex items-center gap-1.5">
+                  <GripHorizontal className="h-3 w-3 text-slate-500" />
                   <span className="font-bank text-[10px] uppercase tracking-[0.2em] text-accent">
-                    Nova // AI Buddy
+                    Nova // 3D AI
                   </span>
                   <span className="h-2 w-2 rounded-full bg-emerald-400" />
                 </div>
@@ -316,6 +513,7 @@ export function RobotCompanion({
                   {step === 'name' && `Hi! I'm Nova, ${ownerName}'s little buddy!`}
                   {step === 'role' && `Lovely to meet you, ${nameInput}!`}
                   {step === 'purpose' && `Almost done, ${nameInput}!`}
+                  {step === 'feedback' && `Quick review, ${nameInput || 'friend'}?`}
                   {step === 'done' && `Yay! Thanks for chatting, ${nameInput || 'friend'}!`}
                 </p>
               </div>
@@ -328,7 +526,11 @@ export function RobotCompanion({
                 title={voiceOn ? 'Mute voice' : 'Unmute voice'}
                 className="rounded-lg p-1.5 text-slate-300 transition hover:bg-white/10 hover:text-white"
               >
-                {voiceOn ? <Volume2 className="h-3.5 w-3.5 text-accent" /> : <VolumeX className="h-3.5 w-3.5" />}
+                {voiceOn ? (
+                  <Volume2 className="h-3.5 w-3.5 text-accent" />
+                ) : (
+                  <VolumeX className="h-3.5 w-3.5" />
+                )}
               </button>
               <button
                 type="button"
@@ -341,10 +543,10 @@ export function RobotCompanion({
             </div>
           </div>
 
-          <div className="mt-3 rounded-xl border border-white/8 bg-canvas/70 p-3 text-xs leading-relaxed text-slate-200">
+          <div className="mt-2 rounded-xl border border-white/8 bg-canvas/75 p-3 text-xs leading-relaxed text-slate-200">
             {step === 'name' && (
               <form onSubmit={handleNameSubmit} className="space-y-2.5">
-                <p>May I know your sweet name so I can introduce you properly?</p>
+                <p>May I know your sweet name so I can introduce you?</p>
                 <div className="flex gap-2">
                   <input
                     type="text"
@@ -393,7 +595,7 @@ export function RobotCompanion({
 
             {step === 'purpose' && (
               <div className="space-y-2.5">
-                <p>What brings you here today? Pick one or type your own:</p>
+                <p>What brings you here today?</p>
                 <div className="flex flex-wrap gap-1.5">
                   {PURPOSE_OPTIONS.map((p) => (
                     <button
@@ -409,20 +611,70 @@ export function RobotCompanion({
               </div>
             )}
 
+            {step === 'feedback' && (
+              <form onSubmit={(e) => void handleFeedbackSubmit(e)} className="space-y-2.5">
+                <p>How would you rate {ownerName}&apos;s portfolio &amp; leave a quick comment?</p>
+                <div className="flex items-center gap-1">
+                  {[1, 2, 3, 4, 5].map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => setRating(s)}
+                      aria-label={`Rate ${s} stars`}
+                      className="p-0.5 transition hover:scale-110"
+                    >
+                      <Star
+                        className={`h-4 w-4 ${
+                          s <= rating ? 'fill-amber-400 text-amber-400' : 'text-slate-600'
+                        }`}
+                      />
+                    </button>
+                  ))}
+                </div>
+                <textarea
+                  rows={2}
+                  value={feedbackComment}
+                  onChange={(e) => setFeedbackComment(e.target.value)}
+                  placeholder="Write a sweet comment..."
+                  maxLength={1000}
+                  className="w-full rounded-lg border border-white/15 bg-surface px-2.5 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-accent focus:outline-none"
+                />
+                <div className="flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setStep('done')}
+                    className="text-[11px] text-slate-400 hover:text-white"
+                  >
+                    Maybe later
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submittingFeedback || feedbackComment.trim().length < 4}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-[11px] font-semibold text-slate-950 transition hover:opacity-90 disabled:opacity-50"
+                  >
+                    {submittingFeedback ? 'Sending...' : 'Post Feedback'}
+                  </button>
+                </div>
+              </form>
+            )}
+
             {step === 'done' && (
               <div className="space-y-2">
                 <p className="text-slate-300">
-                  Have a great time exploring! Don&apos;t forget to check out the projects or leave
-                  your feedback below.
+                  Have a wonderful time exploring! You can drag me anywhere on screen or leave
+                  feedback anytime.
                 </p>
                 <div className="flex items-center justify-between pt-1">
-                  <a
-                    href="#feedback"
-                    onClick={() => setOpen(false)}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStep('feedback');
+                      speakKidVoice(`Sure! Tell me your rating and comment!`, voiceOn);
+                    }}
                     className="inline-flex items-center gap-1 text-[11px] font-medium text-accent hover:underline"
                   >
-                    <MessageCircleHeart className="h-3.5 w-3.5" /> Leave Feedback
-                  </a>
+                    <MessageCircleHeart className="h-3.5 w-3.5" /> Give Feedback
+                  </button>
                   <button
                     type="button"
                     onClick={() => setStep('name')}
