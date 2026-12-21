@@ -217,3 +217,79 @@ export interface AdminOverviewCountsDto {
   assetsTotal: number;
   unreadMessages: number;
 }
+
+export type AnalyticsEventType =
+  | 'page_view'
+  | 'cv_download'
+  | 'profile_share'
+  | 'project_click';
+
+export interface VisitorSessionDto {
+  sessionId: string;
+  visitorName?: string | null;
+  visitorRole?: string | null;
+  visitorCompany?: string | null;
+  visitPurpose?: string | null;
+  visitCount: number;
+  cvDownloadCount: number;
+  shareCount: number;
+  projectClickCount: number;
+  userAgentSummary?: string | null;
+  firstSeenAt: string;
+  lastSeenAt: string;
+}
+
+export interface AdminAnalyticsDailyPointDto {
+  date: string;
+  views: number;
+  cvDownloads: number;
+  shares: number;
+  projectClicks: number;
+}
+
+export interface AdminAnalyticsSummaryDto {
+  totals: {
+    uniqueVisitors: number;
+    totalViews: number;
+    cvDownloads: number;
+    profileShares: number;
+    projectClicks: number;
+    feedbackCount: number;
+  };
+  dailySeries: AdminAnalyticsDailyPointDto[];
+  projectBreakdown: Array<{
+    projectSlug: string;
+    projectTitle: string;
+    clicks: number;
+  }>;
+  roleBreakdown: Array<{
+    role: string;
+    count: number;
+  }>;
+  visitors: VisitorSessionDto[];
+  recentEvents: Array<{
+    id: string;
+    sessionId: string;
+    visitorName?: string | null;
+    visitorRole?: string | null;
+    eventType: AnalyticsEventType;
+    projectSlug?: string | null;
+    projectTitle?: string | null;
+    shareMethod?: string | null;
+    createdAt: string;
+  }>;
+}
+
+export interface PublicFeedbackDto {
+  id: string;
+  visitorName: string;
+  visitorRole?: string | null;
+  rating: number;
+  comment: string;
+  createdAt: string;
+}
+
+export interface AdminFeedbackDto extends PublicFeedbackDto {
+  sessionId?: string | null;
+  isVisible: boolean;
+}

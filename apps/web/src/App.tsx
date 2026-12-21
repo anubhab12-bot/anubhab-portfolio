@@ -12,6 +12,16 @@ const AdminLayout = lazy(() =>
 const AdminOverviewPage = lazy(() =>
   import('./features/admin-dashboard/AdminLayout').then((m) => ({ default: m.AdminOverviewPage })),
 );
+const AdminAnalyticsPage = lazy(() =>
+  import('./features/admin-dashboard/AdminAnalyticsPage').then((m) => ({
+    default: m.AdminAnalyticsPage,
+  })),
+);
+const AdminFeedbackPage = lazy(() =>
+  import('./features/admin-dashboard/AdminAnalyticsPage').then((m) => ({
+    default: m.AdminFeedbackPage,
+  })),
+);
 const AdminPreviewPage = lazy(() =>
   import('./features/admin-dashboard/AdminLayout').then((m) => ({ default: m.AdminPreviewPage })),
 );
@@ -115,6 +125,8 @@ export function App() {
               }
             >
               <Route index element={<AdminOverviewPage />} />
+              <Route path="analytics" element={<AdminAnalyticsPage />} />
+              <Route path="feedback" element={<AdminFeedbackPage />} />
               <Route path="profile" element={<ProfileEditorPage />} />
               <Route path="experience" element={<ExperienceManagerPage />} />
               <Route path="skills" element={<SkillsManagerPage />} />

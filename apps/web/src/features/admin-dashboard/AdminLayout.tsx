@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   Activity,
   Award,
+  BarChart3,
   Briefcase,
   Code2,
   ExternalLink,
@@ -13,6 +14,7 @@ import {
   LogOut,
   Mail,
   Menu,
+  MessageSquare,
   Settings,
   Shield,
   User,
@@ -27,6 +29,8 @@ import { PortfolioView } from '../portfolio/PortfolioView';
 
 const NAV_ITEMS = [
   { to: '/admin', label: 'Overview', icon: LayoutDashboard, end: true },
+  { to: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
+  { to: '/admin/feedback', label: 'Feedback', icon: MessageSquare },
   { to: '/admin/profile', label: 'Profile & About', icon: User },
   { to: '/admin/experience', label: 'Experience', icon: Briefcase },
   { to: '/admin/skills', label: 'Skills', icon: Code2 },

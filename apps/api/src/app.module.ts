@@ -6,6 +6,7 @@ import { AppConfigModule } from './platform/config/app-config.module';
 import { APP_CONFIG, type AppConfig } from './platform/config/app-config';
 import { CorrelationIdMiddleware } from './platform/security/correlation-id.middleware';
 import { NoSqlSanitizeMiddleware } from './platform/security/nosql-sanitize.middleware';
+import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { AssetModule } from './modules/asset/asset.module';
 import { AuditLogModule } from './modules/audit-log/audit-log.module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -40,6 +41,7 @@ import { SiteSettingsModule } from './modules/site-settings/site-settings.module
     SiteSettingsModule,
     AuthModule,
     PortfolioModule,
+    AnalyticsModule,
     HealthModule,
   ],
   providers: [

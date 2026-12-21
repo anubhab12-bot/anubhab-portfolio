@@ -16,12 +16,14 @@ import {
   Menu,
   Phone,
   Send,
+  Share2,
   X,
 } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 import { z } from 'zod';
+import { trackAnalyticsEvent } from '../../shared/api/analytics';
 import { ApiClientError, apiRequest } from '../../shared/api/http-client';
 import { SafeMarkdown } from '../../shared/components/SafeMarkdown';
 import { SceneErrorBoundary } from '../../shared/components/ui-primitives';
@@ -45,8 +47,12 @@ import {
   VfxAtmosphereLayer,
   type VfxMode,
 } from './CinematicEffects';
+import { FeedbackSection } from './FeedbackSection';
 
 const ImmersiveWebGLWorld = lazy(() => import('./ImmersiveWebGLWorld'));
+const RobotCompanion = lazy(() =>
+  import('./RobotCompanion').then((m) => ({ default: m.RobotCompanion })),
+);
 
 function StaticHeroFallback({ imageUrl }: { imageUrl?: string | null }) {
   return (
@@ -208,7 +214,38 @@ export function PortfolioView({
   const [activeAccent, setActiveAccent] = useState<AccentTheme>(siteSettings.accentTheme || 'cyan');
   const [motionTheme, setMotionTheme] = useState<MotionTheme>('orbital');
   const [vfxMode, setVfxMode] = useState<VfxMode>('breach');
+  const [shareLabel, setShareLabel] = useState<string | null>(null);
   const { progress: scrollProgress, scrollY } = useScrollProgress();
+
+  useEffect(() => {
+    if (isPreview) return;
+    void trackAnalyticsEvent('page_view');
+  }, [isPreview]);
+
+  const handleShareProfile = async () => {
+    const shareUrl = window.location.origin;
+    const shareTitle = profile?.fullName
+      ? `${profile.fullName} — Portfolio`
+      : siteSettings.siteTitle;
+    try {
+      if (typeof navigator.share === 'function') {
+        await navigator.share({
+          title: shareTitle,
+          text: profile?.headline || 'Check out this developer portfolio!',
+          url: shareUrl,
+        });
+        if (!isPreview) void trackAnalyticsEvent('profile_share', { shareMethod: 'web_share' });
+        setShareLabel('Shared!');
+      } else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        if (!isPreview) void trackAnalyticsEvent('profile_share', { shareMethod: 'copy_link' });
+        setShareLabel('Link Copied!');
+      }
+      window.setTimeout(() => setShareLabel(null), 2400);
+    } catch {
+      // User cancelled share sheet
+    }
+  };
 
   const marqueeItems = useMemo(() => {
     const seen = new Set<string>();
@@ -390,12 +427,23 @@ export function PortfolioView({
                     {profile.hasResume && profile.resumeUrl && (
                       <a
                         href={profile.resumeUrl}
+                        onClick={() => {
+                          if (!isPreview) void trackAnalyticsEvent('cv_download');
+                        }}
                         className="cinematic-btn inline-flex items-center gap-2 rounded-xl border border-white/15 bg-surface/65 px-6 py-3 text-sm font-medium text-white backdrop-blur hover:border-accent/50 hover:bg-white/10"
                       >
                         <Download className="h-4 w-4" />
                         Download Resume
                       </a>
                     )}
+                    <button
+                      type="button"
+                      onClick={() => void handleShareProfile()}
+                      className="cinematic-btn inline-flex items-center gap-2 rounded-xl border border-white/15 bg-surface/65 px-5 py-3 text-sm font-medium text-slate-200 backdrop-blur hover:border-accent/50 hover:text-white"
+                    >
+                      <Share2 className="h-4 w-4 text-accent" />
+                      {shareLabel ?? 'Share'}
+                    </button>
                   </div>
                 </Reveal>
               </div>
@@ -652,6 +700,14 @@ export function PortfolioView({
                             href={project.liveUrl}
                             target="_blank"
                             rel="noreferrer"
+                            onClick={() => {
+                              if (!isPreview) {
+                                void trackAnalyticsEvent('project_click', {
+                                  projectSlug: project.slug,
+                                  projectTitle: project.title,
+                                });
+                              }
+                            }}
                             className="inline-flex items-center gap-1.5 text-accent hover:underline"
                           >
                             Live Site <ExternalLink className="h-3.5 w-3.5" />
@@ -662,6 +718,14 @@ export function PortfolioView({
                             href={project.sourceCodeUrl}
                             target="_blank"
                             rel="noreferrer"
+                            onClick={() => {
+                              if (!isPreview) {
+                                void trackAnalyticsEvent('project_click', {
+                                  projectSlug: project.slug,
+                                  projectTitle: project.title,
+                                });
+                              }
+                            }}
                             className="inline-flex items-center gap-1.5 text-slate-300 hover:text-white"
                           >
                             <Github className="h-3.5 w-3.5" /> Source
@@ -670,6 +734,12 @@ export function PortfolioView({
                         {!isPreview && (
                           <Link
                             to={`/projects/${project.slug}`}
+                            onClick={() => {
+                              void trackAnalyticsEvent('project_click', {
+                                projectSlug: project.slug,
+                                projectTitle: project.title,
+                              });
+                            }}
                             className="ml-auto inline-flex items-center gap-1 text-slate-300 hover:text-white"
                           >
                             Details <ArrowRight className="h-3.5 w-3.5" />
@@ -953,6 +1023,9 @@ export function PortfolioView({
             {profile?.hasResume && profile.resumeUrl && (
               <a
                 href={profile.resumeUrl}
+                onClick={() => {
+                  if (!isPreview) void trackAnalyticsEvent('cv_download');
+                }}
                 className="cinematic-btn rounded-lg border border-accent/40 bg-accent-soft px-3 py-1.5 font-bank text-[10px] font-medium uppercase tracking-[0.18em] text-accent hover:bg-accent hover:text-slate-950"
               >
                 CV
@@ -986,7 +1059,10 @@ export function PortfolioView({
               {profile?.hasResume && profile.resumeUrl && (
                 <a
                   href={profile.resumeUrl}
-                  onClick={() => setMobileMenuOpen(false)}
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    if (!isPreview) void trackAnalyticsEvent('cv_download');
+                  }}
                   className="cinematic-btn mt-1 inline-flex w-fit items-center gap-1.5 rounded-lg border border-accent/40 bg-accent-soft px-3 py-1.5 font-bank text-[11px] uppercase tracking-[0.16em] text-accent"
                 >
                   <Download className="h-3.5 w-3.5" /> Download CV
@@ -1011,7 +1087,19 @@ export function PortfolioView({
           }
           return el;
         })}
+        {!isPreview && profile && <FeedbackSection />}
       </main>
+
+      {!isPreview && profile && (
+        <SceneErrorBoundary fallback={null}>
+          <Suspense fallback={null}>
+            <RobotCompanion
+              ownerName={profile.displayName || profile.fullName}
+              accentTheme={activeAccent}
+            />
+          </Suspense>
+        </SceneErrorBoundary>
+      )}
 
       <footer className="border-t border-white/5 px-6 py-10">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 text-xs text-slate-400 sm:flex-row">
