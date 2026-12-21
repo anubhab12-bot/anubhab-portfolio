@@ -46,7 +46,7 @@ import {
   type VfxMode,
 } from './CinematicEffects';
 
-const ThreeUiHeroScene = lazy(() => import('./ThreeUiHeroScene'));
+const ImmersiveWebGLWorld = lazy(() => import('./ImmersiveWebGLWorld'));
 
 function StaticHeroFallback({ imageUrl }: { imageUrl?: string | null }) {
   return (
@@ -57,10 +57,10 @@ function StaticHeroFallback({ imageUrl }: { imageUrl?: string | null }) {
       <img
         src={imageUrl || '/hero-visual.jpg'}
         alt=""
-        className="animate-ken-burns h-full w-full object-cover object-right opacity-55"
+        className="animate-ken-burns h-full w-full object-cover object-right opacity-35"
       />
-      <div className="absolute inset-0 bg-gradient-to-r from-canvas via-canvas/75 to-transparent" />
-      <div className="absolute inset-0 bg-gradient-to-t from-canvas via-transparent to-canvas/60" />
+      <div className="absolute inset-0 bg-gradient-to-r from-canvas via-canvas/70 to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-t from-canvas via-transparent to-canvas/55" />
     </div>
   );
 }
@@ -333,26 +333,7 @@ export function PortfolioView({
                     }
               }
             >
-              {profile.heroImage ? (
-                <>
-                  <StaticHeroFallback imageUrl={profile.heroImage.url} />
-                  {webglReady && (
-                    <SceneErrorBoundary fallback={null}>
-                      <Suspense fallback={null}>
-                        <ThreeUiHeroScene accentTheme={activeAccent} motionTheme={motionTheme} overlay />
-                      </Suspense>
-                    </SceneErrorBoundary>
-                  )}
-                </>
-              ) : webglReady ? (
-                <SceneErrorBoundary fallback={<StaticHeroFallback />}>
-                  <Suspense fallback={<StaticHeroFallback />}>
-                    <ThreeUiHeroScene accentTheme={activeAccent} motionTheme={motionTheme} />
-                  </Suspense>
-                </SceneErrorBoundary>
-              ) : (
-                <StaticHeroFallback />
-              )}
+              <StaticHeroFallback imageUrl={profile.heroImage?.url} />
             </div>
 
             <OpticalScanReticle />
@@ -488,7 +469,7 @@ export function PortfolioView({
       case 'skills':
         if (skillCategories.length === 0) return null;
         return (
-          <section key="skills" id="skills" className="border-t border-white/5 bg-surface/30">
+          <section key="skills" id="skills" className="border-t border-white/5 bg-surface/20 backdrop-blur-[2px]">
             <div className="mx-auto max-w-5xl px-6 py-24">
               <Reveal>
                 <p className="font-bank text-[11px] uppercase tracking-[0.26em] text-accent">
@@ -602,7 +583,7 @@ export function PortfolioView({
       case 'projects':
         if (projects.length === 0) return null;
         return (
-          <section key="projects" id="projects" className="border-t border-white/5 bg-surface/30">
+          <section key="projects" id="projects" className="border-t border-white/5 bg-surface/20 backdrop-blur-[2px]">
             <div className="mx-auto max-w-5xl px-6 py-24">
               <Reveal>
                 <p className="font-bank text-[11px] uppercase tracking-[0.26em] text-accent">
@@ -756,7 +737,7 @@ export function PortfolioView({
       case 'education':
         if (education.length === 0) return null;
         return (
-          <section key="education" id="education" className="border-t border-white/5 bg-surface/30">
+          <section key="education" id="education" className="border-t border-white/5 bg-surface/20 backdrop-blur-[2px]">
             <div className="mx-auto max-w-5xl px-6 py-24">
               <Reveal>
                 <p className="font-bank text-[11px] uppercase tracking-[0.26em] text-accent">
@@ -850,7 +831,7 @@ export function PortfolioView({
         if (!hasLinks && !siteSettings.contactFormEnabled) return null;
 
         return (
-          <section key="contact" id="contact" className="border-t border-white/5 bg-surface/30">
+          <section key="contact" id="contact" className="border-t border-white/5 bg-surface/20 backdrop-blur-[2px]">
             <div className="mx-auto max-w-5xl px-6 py-24">
               <p className="font-bank text-[11px] uppercase tracking-[0.26em] text-accent">
                 {num} / Contact
@@ -913,6 +894,13 @@ export function PortfolioView({
         disabled={isPreview || !profile}
       />
       <ClickBurstLayer />
+      {webglReady && (
+        <SceneErrorBoundary fallback={null}>
+          <Suspense fallback={null}>
+            <ImmersiveWebGLWorld accentTheme={activeAccent} motionTheme={motionTheme} />
+          </Suspense>
+        </SceneErrorBoundary>
+      )}
       <VfxAtmosphereLayer mode={vfxMode} />
       <Ambient3DDepthLayer scrollY={scrollY} />
       <ScrollProgressBeam progress={scrollProgress} />
@@ -1009,7 +997,7 @@ export function PortfolioView({
         )}
       </header>
 
-      <main>
+      <main className="relative z-10">
         {orderedSections.map((section) => {
           const el = renderSection(section.key, visibleCounter);
           if (el && section.key !== 'hero') visibleCounter += 1;
