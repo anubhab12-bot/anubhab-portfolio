@@ -31,31 +31,49 @@ function writeCachedPortfolio(data: PublicPortfolioPayloadDto) {
   }
 }
 
-function PortfolioLoader({ label = 'Initializing Portfolio' }: { label?: string }) {
+function PortfolioLoader({ label = 'Loading Experience' }: { label?: string }) {
   return (
     <div
       role="status"
       aria-live="polite"
-      className="hero-static-grid relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-canvas px-6 text-center"
+      className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-canvas px-6 text-center"
     >
+      {/* Ambient fluid glow */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute h-72 w-72 rounded-full bg-accent/15 blur-3xl"
+        className="animate-liquid-morph pointer-events-none absolute h-80 w-80 bg-accent/15 blur-3xl"
       />
-      <div className="relative flex h-28 w-28 items-center justify-center">
-        <span className="animate-hud-spin absolute inset-0 rounded-full border border-dashed border-accent/45" />
-        <span className="animate-hud-spin-reverse absolute inset-3 rounded-full border-2 border-transparent border-t-accent border-r-accent/50 shadow-[0_0_24px_rgb(var(--accent-rgb)/0.4)]" />
-        <span className="h-4 w-4 animate-pulse rounded-full bg-accent shadow-[0_0_20px_rgb(var(--accent-rgb))]" />
+
+      {/* Organic morphing fluid orb + rising liquid wave */}
+      <div className="relative flex h-32 w-32 items-center justify-center">
+        <div
+          aria-hidden="true"
+          className="animate-liquid-morph absolute inset-0 bg-accent/25 blur-md"
+        />
+        <div
+          aria-hidden="true"
+          className="animate-liquid-morph relative h-28 w-28 overflow-hidden border border-accent/40 bg-surface/80 shadow-[0_0_40px_rgb(var(--accent-rgb)/0.35)] backdrop-blur-xl"
+        >
+          <div className="absolute inset-x-0 bottom-0 h-[62%] overflow-hidden bg-accent/25">
+            <svg
+              viewBox="0 0 240 40"
+              preserveAspectRatio="none"
+              className="animate-fluid-wave -top-4 relative h-8 w-[200%]"
+            >
+              <path
+                d="M0 20 Q 30 5, 60 20 T 120 20 T 180 20 T 240 20 L 240 40 L 0 40 Z"
+                fill="rgb(var(--accent-rgb) / 0.55)"
+              />
+            </svg>
+          </div>
+          <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/10 to-white/25" />
+        </div>
       </div>
-      <p className="mt-7 font-trajan text-lg font-bold uppercase tracking-[0.18em] text-white sm:text-xl">
+
+      <p className="mt-8 font-trajan text-lg font-bold uppercase tracking-[0.18em] text-white sm:text-xl">
         Anubhab Nandi
       </p>
-      <p className="mt-2 font-bank text-[10px] uppercase tracking-[0.28em] text-accent">
-        {label}
-      </p>
-      <div className="mt-5 h-[2px] w-48 overflow-hidden rounded-full bg-white/10">
-        <div className="animate-anamorphic h-full w-full bg-gradient-to-r from-transparent via-accent to-transparent shadow-[0_0_12px_rgb(var(--accent-rgb))]" />
-      </div>
+      <p className="mt-2 font-sans text-xs tracking-[0.22em] text-slate-400 uppercase">{label}</p>
     </div>
   );
 }

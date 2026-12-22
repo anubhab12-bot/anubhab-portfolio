@@ -505,3 +505,38 @@
   animation: data-stream-float linear infinite;
   will-change: transform, opacity;
 }
+
+@keyframes liquid-morph {
+  0%,
+  100% {
+    border-radius: 62% 38% 46% 54% / 60% 44% 56% 40%;
+    transform: rotate(0deg) scale(1);
+  }
+  33% {
+    border-radius: 42% 58% 64% 36% / 46% 62% 38% 54%;
+    transform: rotate(120deg) scale(1.06);
+  }
+  66% {
+    border-radius: 54% 46% 34% 66% / 38% 52% 48% 62%;
+    transform: rotate(240deg) scale(0.96);
+  }
+}
+
+@keyframes fluid-wave-slide {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-liquid-morph {
+  animation: liquid-morph 6s ease-in-out infinite;
+  will-change: border-radius, transform;
+}
+
+.animate-fluid-wave {
+  animation: fluid-wave-slide 2.8s linear infinite;
+  will-change: transform;
+}
