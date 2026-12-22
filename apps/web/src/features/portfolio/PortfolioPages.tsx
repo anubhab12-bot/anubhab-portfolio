@@ -6,11 +6,44 @@ import { apiRequest } from '../../shared/api/http-client';
 import { SafeMarkdown } from '../../shared/components/SafeMarkdown';
 import { PortfolioView } from './PortfolioView';
 
+const PORTFOLIO_CACHE_KEY = 'portfolio_public_cache_v1';
+
+function readCachedPortfolio(): { data: PublicPortfolioPayloadDto; updatedAt: number } | null {
+  try {
+    const raw = window.localStorage.getItem(PORTFOLIO_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { data: PublicPortfolioPayloadDto; updatedAt: number };
+    if (parsed?.data) return parsed;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedPortfolio(data: PublicPortfolioPayloadDto) {
+  try {
+    window.localStorage.setItem(
+      PORTFOLIO_CACHE_KEY,
+      JSON.stringify({ data, updatedAt: Date.now() }),
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 export function PublicPortfolioPage() {
+  const cached = readCachedPortfolio();
   const { data, isLoading, isError } = useQuery({
     queryKey: ['public-portfolio'],
-    queryFn: () => apiRequest<{ data: PublicPortfolioPayloadDto }>('/portfolio'),
+    queryFn: async () => {
+      const res = await apiRequest<{ data: PublicPortfolioPayloadDto }>('/portfolio');
+      writeCachedPortfolio(res.data);
+      return res;
+    },
+    initialData: cached ? { data: cached.data } : undefined,
+    initialDataUpdatedAt: cached?.updatedAt,
     staleTime: 60_000,
+    gcTime: 10 * 60_000,
   });
 
   if (isLoading) {
@@ -60,9 +93,36 @@ export function PublicPortfolioPage() {
 
 export function ProjectDetailPage() {
   const { slug } = useParams<{ slug: string }>();
+  const cacheKey = slug ? `portfolio_project_${slug}_v1` : '';
+  const cachedProject = (() => {
+    if (!cacheKey) return null;
+    try {
+      const raw = window.localStorage.getItem(cacheKey);
+      return raw ? (JSON.parse(raw) as { data: PublicProjectDto; updatedAt: number }) : null;
+    } catch {
+      return null;
+    }
+  })();
+
   const { data, isLoading, isError } = useQuery({
     queryKey: ['public-project', slug],
-    queryFn: () => apiRequest<{ data: PublicProjectDto }>(`/projects/${slug}`),
+    queryFn: async () => {
+      const res = await apiRequest<{ data: PublicProjectDto }>(`/projects/${slug}`);
+      if (cacheKey) {
+        try {
+          window.localStorage.setItem(
+            cacheKey,
+            JSON.stringify({ data: res.data, updatedAt: Date.now() }),
+          );
+        } catch {
+          // Ignore storage errors
+        }
+      }
+      return res;
+    },
+    initialData: cachedProject ? { data: cachedProject.data } : undefined,
+    initialDataUpdatedAt: cachedProject?.updatedAt,
+    staleTime: 60_000,
     enabled: Boolean(slug),
   });
 

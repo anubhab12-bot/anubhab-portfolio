@@ -2,8 +2,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AdminAuthProvider } from './features/admin-auth/auth-context';
-import { AdminLoginPage } from './features/admin-auth/AdminLoginPage';
-import { ProjectDetailPage, PublicPortfolioPage } from './features/portfolio/PortfolioPages';
+import { PublicPortfolioPage } from './features/portfolio/PortfolioPages';
+
+const AdminLoginPage = lazy(() =>
+  import('./features/admin-auth/AdminLoginPage').then((m) => ({ default: m.AdminLoginPage })),
+);
+const ProjectDetailPage = lazy(() =>
+  import('./features/portfolio/PortfolioPages').then((m) => ({ default: m.ProjectDetailPage })),
+);
 
 // Code-split admin CMS so public visitors don't download admin UI code.
 const AdminLayout = lazy(() =>
@@ -105,9 +111,23 @@ export function App() {
         <AdminAuthProvider>
           <Routes>
             <Route path="/" element={<PublicPortfolioPage />} />
-            <Route path="/projects/:slug" element={<ProjectDetailPage />} />
+            <Route
+              path="/projects/:slug"
+              element={
+                <Suspense fallback={<AdminFallback />}>
+                  <ProjectDetailPage />
+                </Suspense>
+              }
+            />
 
-            <Route path="/admin/login" element={<AdminLoginPage />} />
+            <Route
+              path="/admin/login"
+              element={
+                <Suspense fallback={<AdminFallback />}>
+                  <AdminLoginPage />
+                </Suspense>
+              }
+            />
             <Route
               path="/admin/preview"
               element={

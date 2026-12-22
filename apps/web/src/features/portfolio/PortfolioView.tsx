@@ -35,7 +35,6 @@ import {
   CursorSpotlight,
   KineticText,
   type MotionTheme,
-  MovieIntroCurtain,
   OpticalScanReticle,
   Reveal,
   ScrollProgressBeam,
@@ -47,8 +46,10 @@ import {
   VfxAtmosphereLayer,
   type VfxMode,
 } from './CinematicEffects';
-import { FeedbackSection } from './FeedbackSection';
 
+const FeedbackSection = lazy(() =>
+  import('./FeedbackSection').then((m) => ({ default: m.FeedbackSection })),
+);
 const ImmersiveWebGLWorld = lazy(() => import('./ImmersiveWebGLWorld'));
 const RobotCompanion = lazy(() =>
   import('./RobotCompanion').then((m) => ({ default: m.RobotCompanion })),
@@ -63,6 +64,8 @@ function StaticHeroFallback({ imageUrl }: { imageUrl?: string | null }) {
       <img
         src={imageUrl || '/hero-visual.jpg'}
         alt=""
+        decoding="async"
+        fetchPriority="high"
         className="animate-ken-burns h-full w-full object-cover object-right opacity-35"
       />
       <div className="absolute inset-0 bg-gradient-to-r from-canvas via-canvas/70 to-transparent" />
@@ -272,7 +275,12 @@ export function PortfolioView({
   }, [siteSettings.accentTheme]);
 
   useEffect(() => {
-    setWebglReady(!reducedMotion && canUseWebGL());
+    if (reducedMotion || !canUseWebGL()) {
+      setWebglReady(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setWebglReady(true), 120);
+    return () => window.clearTimeout(timer);
   }, [reducedMotion]);
 
   useEffect(() => {
@@ -652,6 +660,7 @@ export function PortfolioView({
                               src={project.coverImage.url}
                               alt={project.coverImage.altText || project.title}
                               loading="lazy"
+                              decoding="async"
                               className="h-52 w-full object-cover transition duration-700 group-hover:scale-105"
                             />
                             <div
@@ -959,10 +968,6 @@ export function PortfolioView({
 
   return (
     <div className="relative min-h-screen bg-canvas text-slate-100">
-      <MovieIntroCurtain
-        title={profile?.fullName || siteSettings.siteTitle}
-        disabled={isPreview || !profile}
-      />
       <ClickBurstLayer />
       {webglReady && (
         <SceneErrorBoundary fallback={null}>
@@ -1087,7 +1092,11 @@ export function PortfolioView({
           }
           return el;
         })}
-        {!isPreview && profile && <FeedbackSection />}
+        {!isPreview && profile && (
+          <Suspense fallback={null}>
+            <FeedbackSection />
+          </Suspense>
+        )}
       </main>
 
       {!isPreview && profile && (
